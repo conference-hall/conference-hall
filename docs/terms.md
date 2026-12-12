@@ -12,7 +12,7 @@ They may be supplemented by specific conditions, including the contractual term,
 
 ## 2. Website and Services Management, Contact Details
 
-The Website and Services are managed by Benjamin Petetot and can be contacted through the GitHub repository on https://github.com/bpetetot/conference-hall
+The Website and Services are managed by Benjamin Petetot and can be contacted through email at support@conference-hall.io or through the GitHub repository on https://github.com/conference-hall/conference-hall
 
 ## 3. Access to the Website and Services
 
