@@ -101,6 +101,22 @@ describe('NavigationHeader', () => {
     expect(onSelectDiscussionTab).toHaveBeenCalledWith('speakers');
   });
 
+  it('selects the Team tab from the mention pill', async () => {
+    const onSelectDiscussionTab = vi.fn();
+    await renderComponent([[{ ...message('c1', true), isNewMention: true }], []], onSelectDiscussionTab);
+
+    await page.getByRole('button', { name: 'You were mentioned' }).click();
+
+    expect(onSelectDiscussionTab).toHaveBeenCalledWith('comments');
+  });
+
+  it('hides the mention pill when the mention has been seen', async () => {
+    await renderComponent([[{ ...message('c1', true), isNewMention: false }], []]);
+
+    await expect.element(page.getByRole('button', { name: '1 new message' })).toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'You were mentioned' })).not.toBeInTheDocument();
+  });
+
   it('ignores new speaker messages when the Speakers tab is hidden', async () => {
     const onSelectDiscussionTab = vi.fn();
     await renderComponent([[message('c1', true)], [message('m1', true)]], onSelectDiscussionTab, false);

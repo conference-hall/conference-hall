@@ -1,9 +1,9 @@
 import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react';
-import { ChatBubbleLeftRightIcon, LockClosedIcon, StarIcon } from '@heroicons/react/24/outline';
+import { AtSymbolIcon, ChatBubbleLeftRightIcon, LockClosedIcon, StarIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
 import { StatusPill } from '~/design-system/charts/status-pill.tsx';
 import { Card } from '~/design-system/layouts/card.tsx';
-import type { Message } from '~/shared/types/conversation.types.ts';
+import type { MentionableMember, Message } from '~/shared/types/conversation.types.ts';
 import { CommentsPanel } from './comments-panel.tsx';
 import type { ReviewMember, ReviewSummary } from './reviews-panel.tsx';
 import { countActiveReviews, ReviewsPanel } from './reviews-panel.tsx';
@@ -15,6 +15,7 @@ type Props = {
   selectedTab: DiscussionTab;
   onSelectTab: (tab: DiscussionTab) => void;
   comments: Array<Message>;
+  mentionableMembers: Array<MentionableMember>;
   reviews: Array<ReviewMember> | null;
   reviewsSummary: ReviewSummary | null;
   speakerConversation: { messages: Array<Message>; recipients: Array<{ name: string }> } | null;
@@ -26,6 +27,7 @@ export function DiscussionCard({
   selectedTab,
   onSelectTab,
   comments,
+  mentionableMembers,
   reviews,
   reviewsSummary,
   speakerConversation,
@@ -41,7 +43,14 @@ export function DiscussionCard({
       icon: LockClosedIcon,
       count: comments.length,
       newCount: comments.filter((message) => message.isNew).length,
-      panel: <CommentsPanel comments={comments} canManageConversations={canManageConversations} />,
+      hasNewMention: comments.some((message) => message.isNewMention),
+      panel: (
+        <CommentsPanel
+          comments={comments}
+          mentionableMembers={mentionableMembers}
+          canManageConversations={canManageConversations}
+        />
+      ),
     },
     speakerConversation
       ? {
@@ -50,6 +59,7 @@ export function DiscussionCard({
           icon: ChatBubbleLeftRightIcon,
           count: speakerConversation.messages.length,
           newCount: speakerConversation.messages.filter((message) => message.isNew).length,
+          hasNewMention: false,
           panel: (
             <SpeakersPanel
               messages={speakerConversation.messages}
@@ -66,6 +76,7 @@ export function DiscussionCard({
           icon: StarIcon,
           count: countActiveReviews(reviews),
           newCount: 0,
+          hasNewMention: false,
           panel: <ReviewsPanel reviews={reviews} summary={reviewsSummary} canDismissReviews={canDismissReviews} />,
         }
       : null,
@@ -88,7 +99,7 @@ export function DiscussionCard({
       <TabGroup selectedIndex={selectedIndex} onChange={(index) => onSelectTab(tabs[index].id)}>
         <div className="border-b border-gray-200">
           <TabList className="-mb-px flex overflow-x-auto sm:gap-1 sm:px-3">
-            {tabs.map(({ id, label, icon: Icon, count, newCount }) => (
+            {tabs.map(({ id, label, icon: Icon, count, newCount, hasNewMention }) => (
               <Tab
                 key={id}
                 onClick={scrollToCard}
@@ -106,6 +117,12 @@ export function DiscussionCard({
                       <span className="sr-only">
                         {t('event-management.proposal-page.new-messages', { count: newCount })}
                       </span>
+                    </span>
+                  ) : null}
+                  {hasNewMention ? (
+                    <span className="flex items-center text-indigo-600">
+                      <AtSymbolIcon className="size-4" aria-hidden="true" />
+                      <span className="sr-only">{t('event-management.proposal-page.mentioned')}</span>
                     </span>
                   ) : null}
                 </span>

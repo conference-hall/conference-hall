@@ -65,11 +65,18 @@ export const loader = async ({ params, context, url }: Route.LoaderArgs) => {
   const speakerConversation = ConversationService.forOrganizer(authorizedEvent, proposalId);
 
   const activityPromise = Promise.all([reviewComments.getConversation(), speakerConversation.getConversation()]);
+  const mentionableMembersPromise = reviewComments.getMentionableMembers();
   const proposal = await proposalReview.get();
   const otherProposalsPromise = proposalReview.getOtherProposals(proposal.speakers.map((s) => s.id));
   const pagination = await proposalReview.getPreviousAndNextReviews(filters);
 
-  return { proposal, pagination, activityPromise, otherProposalsPromise };
+  return {
+    proposal,
+    pagination,
+    activityPromise,
+    otherProposalsPromise,
+    mentionableMembers: await mentionableMembersPromise,
+  };
 };
 
 export const action = async ({ request, params, context }: Route.ActionArgs) => {
@@ -200,7 +207,7 @@ export const action = async ({ request, params, context }: Route.ActionArgs) => 
 export default function ProposalReviewLayoutRoute({ params, loaderData, actionData: errors }: Route.ComponentProps) {
   const { event } = useCurrentEventTeam();
   const permissions = useUserTeamPermissions();
-  const { proposal, pagination, activityPromise, otherProposalsPromise } = loaderData;
+  const { proposal, pagination, activityPromise, otherProposalsPromise, mentionableMembers } = loaderData;
   const pageRef = useRef<HTMLElement>(null);
 
   const [discussion, setDiscussion] = useState<{ proposalId: string; tab: DiscussionTab }>();
@@ -360,6 +367,7 @@ export default function ProposalReviewLayoutRoute({ params, loaderData, actionDa
                   selectedTab={selectedTab}
                   onSelectTab={(tab) => setDiscussion({ proposalId: proposal.id, tab })}
                   comments={comments}
+                  mentionableMembers={mentionableMembers}
                   reviews={proposal.reviews.members}
                   reviewsSummary={proposal.reviews.summary}
                   speakerConversation={

@@ -1,3 +1,4 @@
+import { AtSymbolIcon } from '@heroicons/react/24/outline';
 import type { ChangeEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { href, Link, useSearchParams } from 'react-router';
@@ -40,8 +41,19 @@ export function ProposalItem({
   const hydrated = useHydrated();
   const proposalStatus = useProposalStatus(proposal, canChangeProposalStatus);
 
-  const { id, routeId, title, reviews, archivedAt, submittedAt, tags, speakers, commentCount, hasNewMessages } =
-    proposal;
+  const {
+    id,
+    routeId,
+    title,
+    reviews,
+    archivedAt,
+    submittedAt,
+    tags,
+    speakers,
+    commentCount,
+    hasNewMessages,
+    hasNewMentions,
+  } = proposal;
 
   const pathname = href('/team/:team/:event/proposals/:proposal', {
     team,
@@ -98,6 +110,7 @@ export function ProposalItem({
             </Join>
 
             {hasNewMessages ? <NewMessagesIndicator /> : null}
+            {hasNewMentions ? <NewMentionsIndicator /> : null}
           </div>
         </div>
 
@@ -114,6 +127,18 @@ function NewMessagesIndicator() {
   return (
     <Tooltip text={label} as="span" placement="right" hideArrow>
       <StatusPill status="info" size="sm" className="ml-1.5" />
+      <span className="sr-only">{label}</span>
+    </Tooltip>
+  );
+}
+
+function NewMentionsIndicator() {
+  const { t } = useTranslation();
+  const label = t('event-management.proposals.list.mentioned');
+
+  return (
+    <Tooltip text={label} as="span" placement="right" hideArrow>
+      <AtSymbolIcon className="ml-1 size-4 text-indigo-600" aria-hidden="true" />
       <span className="sr-only">{label}</span>
     </Tooltip>
   );

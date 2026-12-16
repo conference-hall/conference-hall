@@ -1,3 +1,4 @@
+import { AtSymbolIcon } from '@heroicons/react/24/outline';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useUserTeamPermissions } from '~/app-platform/components/user-context.tsx';
@@ -14,6 +15,7 @@ type Props = {
   totalSelected: number;
   totalReviewed: number;
   hasNewMessages: boolean;
+  hasNewMentions: boolean;
   selection: string[];
   isAllPagesSelected: boolean;
 };
@@ -24,6 +26,7 @@ export function ListHeader({
   totalSelected,
   totalReviewed,
   hasNewMessages,
+  hasNewMentions,
   selection,
   isAllPagesSelected,
 }: Props) {
@@ -79,10 +82,30 @@ export function ListHeader({
         )}
       </div>
       <div className="flex items-center gap-4">
+        {hasNewMentions && <MentionsPill />}
         {hasNewMessages && <NewMessagesPill />}
         <ReviewsProgress reviewed={totalReviewed} total={total} />
       </div>
     </List.Header>
+  );
+}
+
+function MentionsPill() {
+  const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
+
+  const params = new URLSearchParams(searchParams);
+  params.set('messages', 'mentions');
+  params.delete('page');
+
+  return (
+    <Link
+      to={{ search: params.toString() }}
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline"
+    >
+      <AtSymbolIcon className="size-4" aria-hidden="true" />
+      <span>{t('event-management.proposals.list.mentions')}</span>
+    </Link>
   );
 }
 
