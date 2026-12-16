@@ -109,8 +109,12 @@ export function ProposalItem({
               {proposalStatus ? <Text size="xs">{proposalStatus}</Text> : null}
             </Join>
 
-            {hasNewMessages ? <NewMessagesIndicator /> : null}
-            {hasNewMentions ? <NewMentionsIndicator /> : null}
+            {hasNewMessages || hasNewMentions ? (
+              <div className="flex items-center gap-1">
+                {hasNewMessages ? <NewMessagesIndicator /> : null}
+                {hasNewMentions ? <NewMentionsIndicator /> : null}
+              </div>
+            ) : null}
           </div>
         </div>
 
