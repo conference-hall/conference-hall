@@ -155,6 +155,10 @@ term as defined here and don't drift to synonyms.
   or ORGANIZER), messages (type TEXT or SYSTEM, the latter machine-generated), and
   emoji reactions on messages.
 
+- **Mention**: A team member (any role) called out by name in a Proposal review comment.
+  The mentioned user becomes a participant and receives one email. A mention stays unread
+  until that user opens the comments. Messages with speakers have no mentions.
+
 ## Schedule
 
 - **Schedule**: An event's timetable, with its own timezone and display bounds.
