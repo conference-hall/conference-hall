@@ -5,6 +5,7 @@ import AuthEmailVerification from './auth/email-verification.email.tsx';
 import AuthResetPassword from './auth/reset-password.email.tsx';
 import BaseEventEmail from './base-event.email.tsx';
 import BaseEmail from './base.email.tsx';
+import OrganizersCommentMention from './organizers/comment-mention.email.tsx';
 import OrganizersProposalConfirmed from './organizers/proposal-confirmed.email.tsx';
 import OrganizersProposalDeclined from './organizers/proposal-declined.email.tsx';
 import OrganizersProposalSubmitted from './organizers/proposal-submitted.email.tsx';
@@ -20,6 +21,7 @@ const EMAIL_TEMPLATES = {
   'auth-account-deleted': AuthAccountDeleted,
   'auth-email-verification': AuthEmailVerification,
   'auth-reset-password': AuthResetPassword,
+  'organizers-comment-mention': OrganizersCommentMention,
   'organizers-proposal-confirmed': OrganizersProposalConfirmed,
   'organizers-proposal-declined': OrganizersProposalDeclined,
   'organizers-proposal-submitted': OrganizersProposalSubmitted,
