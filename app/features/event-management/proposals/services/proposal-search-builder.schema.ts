@@ -20,7 +20,7 @@ export const SortFilterSchema = z.enum(['date', 'reviews', 'favorites', 'my-revi
 
 export const OrderFilterSchema = z.enum(['asc', 'desc']);
 
-const MessagesFilterSchema = z.enum(['new']);
+const MessagesFilterSchema = z.enum(['new', 'mentions']);
 
 const ReviewsFiltersSchema = z.array(ReviewValueSchema).optional();
 

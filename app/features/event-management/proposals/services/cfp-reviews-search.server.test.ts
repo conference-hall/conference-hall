@@ -6,10 +6,12 @@ import { proposalFactory } from 'tests/factories/proposals.ts';
 import { talkFactory } from 'tests/factories/talks.ts';
 import { teamFactory } from 'tests/factories/team.ts';
 import { userFactory } from 'tests/factories/users.ts';
+import { ConversationService } from '~/features/conversations/services/conversation-service.server.ts';
 import { getAuthorizedEvent, getAuthorizedTeam } from '~/shared/authorization/authorization.server.ts';
 import { ForbiddenOperationError } from '~/shared/errors.server.ts';
-import type { Team, User } from '../../../../../prisma/generated/client.ts';
+import type { Event, Team, User } from '../../../../../prisma/generated/client.ts';
 import { CfpReviewsSearch } from './cfp-reviews-search.server.ts';
+import type { ProposalsFilters } from './proposal-search-builder.schema.server.ts';
 
 describe('CfpReviewsSearch', () => {
   let owner: User;
@@ -63,11 +65,12 @@ describe('CfpReviewsSearch', () => {
           },
           commentCount: 1,
           hasNewMessages: true,
+          hasNewMentions: false,
         },
       ]);
 
       expect(proposals.filters).toEqual({ status: 'pending' });
-      expect(proposals.statistics).toEqual({ reviewed: 0, total: 1, hasNewMessages: true });
+      expect(proposals.statistics).toEqual({ reviewed: 0, total: 1, hasNewMessages: true, hasNewMentions: false });
       expect(proposals.pagination).toEqual({ current: 1, total: 1 });
     });
 
@@ -157,8 +160,74 @@ describe('CfpReviewsSearch', () => {
 
       expect(proposals.results).toEqual([]);
       expect(proposals.filters).toEqual({});
-      expect(proposals.statistics).toEqual({ reviewed: 0, total: 0, hasNewMessages: false });
+      expect(proposals.statistics).toEqual({ reviewed: 0, total: 0, hasNewMessages: false, hasNewMentions: false });
       expect(proposals.pagination).toEqual({ current: 1, total: 0 });
+    });
+
+    describe('mentions', () => {
+      const searchAs = async (user: User, event: Event, filters: ProposalsFilters = {}) => {
+        const authorizedTeam = await getAuthorizedTeam(user.id, team.slug);
+        const authorizedEvent = await getAuthorizedEvent(authorizedTeam, event.slug);
+        return CfpReviewsSearch.for(authorizedEvent).search(filters);
+      };
+
+      const proposalWithMention = async (event: Event, traits: Array<'archived'> = []) => {
+        const proposal = await proposalFactory({ event, talk: await talkFactory({ speakers: [speaker] }), traits });
+        const conversation = await conversationFactory({
+          event,
+          proposalId: proposal.id,
+          type: 'PROPOSAL_REVIEW_COMMENTS',
+        });
+        await conversationMessageFactory({ conversation, sender: owner, mentions: [member] });
+        return { proposal, conversation };
+      };
+
+      it('flags and filters the proposals where the user has an unseen mention', async () => {
+        const event = await eventFactory({ team });
+        const { proposal } = await proposalWithMention(event);
+        await proposalFactory({ event, talk: await talkFactory({ speakers: [speaker] }) });
+
+        const all = await searchAs(member, event);
+        expect(all.statistics.hasNewMentions).toBe(true);
+        expect(all.results.filter((result) => result.hasNewMentions).map(({ id }) => id)).toEqual([proposal.id]);
+
+        const filtered = await searchAs(member, event, { messages: 'mentions' });
+        expect(filtered.results.map(({ id }) => id)).toEqual([proposal.id]);
+        expect(filtered.statistics.total).toBe(1);
+      });
+
+      it('does not flag the proposals for the other members', async () => {
+        const event = await eventFactory({ team });
+        await proposalWithMention(event);
+
+        const result = await searchAs(owner, event);
+
+        expect(result.statistics.hasNewMentions).toBe(false);
+        expect(result.results[0].hasNewMentions).toBe(false);
+      });
+
+      it('clears once the user has seen the comments', async () => {
+        const event = await eventFactory({ team });
+        const { proposal } = await proposalWithMention(event);
+        const authorizedTeam = await getAuthorizedTeam(member.id, team.slug);
+        const authorizedEvent = await getAuthorizedEvent(authorizedTeam, event.slug);
+
+        await ConversationService.forReviewComments(authorizedEvent, proposal.id).getConversation();
+
+        const result = await searchAs(member, event);
+        expect(result.statistics.hasNewMentions).toBe(false);
+        expect(result.results[0].hasNewMentions).toBe(false);
+      });
+
+      it('ignores the mentions of archived proposals and of other events in the statistics', async () => {
+        const event = await eventFactory({ team });
+        await proposalWithMention(event, ['archived']);
+        await proposalWithMention(await eventFactory({ team }));
+
+        const result = await searchAs(member, event);
+
+        expect(result.statistics.hasNewMentions).toBe(false);
+      });
     });
 
     describe('statistics.hasNewMessages', () => {

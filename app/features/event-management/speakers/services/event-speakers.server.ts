@@ -157,6 +157,7 @@ export class EventSpeakers {
         },
         commentCount: proposal.commentCount,
         hasNewMessages: proposal.hasNewMessages,
+        hasNewMentions: proposal.hasNewMentions,
       })),
     };
   }
