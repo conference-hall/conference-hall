@@ -125,7 +125,7 @@ describe('MessageInputForm component', () => {
       await expect.element(page.getByText(`21 / ${MESSAGE_MAX_LENGTH}`)).toBeInTheDocument();
 
       await userEvent.keyboard('hello');
-      await page.getByRole('button', { name: 'Send' }).click();
+      await page.getByRole('button', { name: 'Send', exact: false }).click();
 
       await vi.waitFor(() =>
         expect(onSubmit).toHaveBeenCalledWith(
@@ -163,7 +163,7 @@ describe('MessageInputForm component', () => {
       await renderComponent({ mentionableMembers, buttonLabel: 'Send' });
       await userEvent.type(textarea, '@diana');
       await userEvent.keyboard('{Enter}{Backspace}{Backspace}');
-      await page.getByRole('button', { name: 'Send' }).click();
+      await page.getByRole('button', { name: 'Send', exact: false }).click();
 
       await vi.waitFor(() =>
         expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ message: '@Diana Princ' })),
@@ -184,7 +184,7 @@ describe('MessageInputForm component', () => {
 
       await userEvent.click(textarea);
       await userEvent.keyboard('{End}!');
-      await page.getByRole('button', { name: 'Send' }).click();
+      await page.getByRole('button', { name: 'Send', exact: false }).click();
 
       await vi.waitFor(() =>
         expect(onSubmit).toHaveBeenCalledWith(
