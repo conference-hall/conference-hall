@@ -38,6 +38,7 @@ model User {
   conversationMessages     ConversationMessage[]
   conversationParticipants ConversationParticipant[]
   conversationReactions    ConversationReaction[]
+  conversationMentions     ConversationMention[]
   accounts                 Account[]
 
   @@unique([email])
@@ -514,6 +515,7 @@ model ConversationMessage {
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
   reactions      ConversationReaction[]
+  mentions       ConversationMention[]
 
   @@index([conversationId, createdAt])
   @@map("conversation_messages")
@@ -555,4 +557,19 @@ model ConversationReaction {
 
   @@unique([messageId, userId, code])
   @@map("conversation_reactions")
+}
+
+/// A team member mentioned in a message. Unread while `createdAt` is after the participant's `lastSeenAt`.
+model ConversationMention {
+  id        String              @id @default(cuid())
+  messageId String
+  message   ConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@unique([messageId, userId])
+  @@index([userId])
+  @@map("conversation_mentions")
 }

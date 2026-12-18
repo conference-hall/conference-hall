@@ -3,13 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { useUser } from '~/app-platform/components/user-context.tsx';
 import { Avatar } from '~/design-system/avatar.tsx';
 import { Text } from '~/design-system/typography.tsx';
-import { MessageBlock } from '~/features/conversations/components/message-block.tsx';
+import { isUserMentioned, MessageBlock } from '~/features/conversations/components/message-block.tsx';
 import { MessageInputForm } from '~/features/conversations/components/message-input-form.tsx';
-import type { Message } from '~/shared/types/conversation.types.ts';
+import type { MentionableMember, Message } from '~/shared/types/conversation.types.ts';
 
-type Props = { comments: Array<Message>; canManageConversations: boolean };
+type Props = {
+  comments: Array<Message>;
+  mentionableMembers: Array<MentionableMember>;
+  canManageConversations: boolean;
+};
 
-export function CommentsPanel({ comments, canManageConversations }: Props) {
+export function CommentsPanel({ comments, mentionableMembers, canManageConversations }: Props) {
   const user = useUser();
   const { t } = useTranslation();
 
@@ -22,12 +26,20 @@ export function CommentsPanel({ comments, canManageConversations }: Props) {
       {comments.length > 0 ? (
         <ul aria-label={t('event-management.proposal-page.discussion.comments.messages')} className="space-y-6">
           {comments.map((message) => (
-            <li key={message.id} className={cx('flex gap-3', message.isNew ? '-mx-2 rounded-md bg-blue-50 p-2' : null)}>
+            <li
+              key={message.id}
+              className={cx('flex gap-3', {
+                '-mx-2 rounded-md p-2': message.isNew || isUserMentioned(message, user?.id),
+                'bg-indigo-50': isUserMentioned(message, user?.id),
+                'bg-blue-50': message.isNew && !isUserMentioned(message, user?.id),
+              })}
+            >
               <Avatar picture={message.sender.picture} name={message.sender.name} className="hidden sm:flex" />
               <MessageBlock
                 channel="comment"
                 message={message}
                 canManageConversations={canManageConversations}
+                mentionableMembers={mentionableMembers}
                 showAvatarOnMobile
                 plain
                 showRoleBadge={false}
@@ -45,6 +57,7 @@ export function CommentsPanel({ comments, canManageConversations }: Props) {
           inputLabel={t('event-management.proposal-page.comment.label')}
           buttonLabel={t('event-management.proposal-page.comment.submit')}
           placeholder={t('event-management.proposal-page.comment.placeholder')}
+          mentionableMembers={mentionableMembers}
         />
       </div>
     </div>

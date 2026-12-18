@@ -6,6 +6,8 @@ export class ProposalsListPage extends PageObject {
   readonly proposals: Locator;
   readonly noProposals: Locator;
   readonly searchInput: Locator;
+  readonly mentionsLink: Locator;
+  readonly mentionedIndicator: Locator;
   readonly exportButton: Locator;
   readonly newProposalButton: Locator;
 
@@ -15,6 +17,8 @@ export class ProposalsListPage extends PageObject {
     this.proposals = page.getByRole('list', { name: 'Proposals list' }).locator('>li');
     this.noProposals = page.getByText('No proposals found');
     this.searchInput = page.getByLabel('Search proposals');
+    this.mentionsLink = page.getByRole('link', { name: 'Mentions' });
+    this.mentionedIndicator = this.proposals.getByText('You were mentioned');
     this.exportButton = page.getByRole('button', { name: 'Export' });
     this.newProposalButton = page.getByRole('link', { name: 'Proposal', exact: true });
   }

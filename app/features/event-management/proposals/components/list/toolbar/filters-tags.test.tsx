@@ -43,6 +43,22 @@ describe('FiltersTags component', () => {
     await expect.element(page.getByText('search:', { exact: true })).toBeInTheDocument();
   });
 
+  it('displays the mentions filter', async () => {
+    const RouteStub = createRoutesStub([
+      {
+        path: '/',
+        Component: () => (
+          <I18nextProvider i18n={i18nTest}>
+            <FiltersTags filters={{ messages: 'mentions' }} filteredSpeaker={null} />
+          </I18nextProvider>
+        ),
+      },
+    ]);
+    await page.render(<RouteStub initialEntries={['/?messages=mentions']} />);
+
+    await expect.element(page.getByText('Mentions', { exact: true })).toBeInTheDocument();
+  });
+
   it('displays nothing when the speakers filter has no filtered speaker', async () => {
     await renderComponent(null);
 

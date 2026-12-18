@@ -1,4 +1,5 @@
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/16/solid';
+import { AtSymbolIcon } from '@heroicons/react/24/outline';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import type React from 'react';
 import { Suspense } from 'react';
@@ -96,17 +97,48 @@ export function NavigationHeader({
         <Suspense fallback={null}>
           <Await resolve={activityPromise}>
             {([comments, speakerConversation]) => (
-              <NewMessagesPill
-                comments={comments}
-                speakerConversation={speakersConversationEnabled ? speakerConversation : []}
-                onSelectDiscussionTab={onSelectDiscussionTab}
-              />
+              <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                <MentionPill comments={comments} onSelectDiscussionTab={onSelectDiscussionTab} />
+                <NewMessagesPill
+                  comments={comments}
+                  speakerConversation={speakersConversationEnabled ? speakerConversation : []}
+                  onSelectDiscussionTab={onSelectDiscussionTab}
+                />
+              </div>
             )}
           </Await>
         </Suspense>
         <ReviewsProgress reviewed={reviewed} total={total} />
       </div>
     </header>
+  );
+}
+
+type MentionPillProps = {
+  comments: Array<Message>;
+  onSelectDiscussionTab: (tab: DiscussionTab) => void;
+};
+
+function MentionPill({ comments, onSelectDiscussionTab }: MentionPillProps) {
+  const { t } = useTranslation();
+
+  const firstMention = comments.find((message) => message.isNewMention);
+  if (!firstMention) return null;
+
+  const scrollToFirstMention = () => {
+    flushSync(() => onSelectDiscussionTab('comments'));
+    document.getElementById(firstMention.id)?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={scrollToFirstMention}
+      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline"
+    >
+      <AtSymbolIcon className="size-4" aria-hidden="true" />
+      <span>{t('event-management.proposal-page.mentioned')}</span>
+    </button>
   );
 }
 

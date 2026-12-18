@@ -20,5 +20,6 @@ export type ProposalData = {
   reviews: { summary?: GlobalReview; you: UserReview };
   commentCount: number;
   hasNewMessages: boolean;
+  hasNewMentions: boolean;
   tags: Array<Tag>;
 };

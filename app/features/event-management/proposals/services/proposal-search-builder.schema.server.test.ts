@@ -15,6 +15,14 @@ describe('parseUrlFilters', () => {
     expect(result).toEqual({ reviews: ['positive', 'negative'] });
   });
 
+  it('parses the messages filter', () => {
+    expect(parseUrlFilters(new URL('https://example.com/proposals?messages=new'))).toEqual({ messages: 'new' });
+    expect(parseUrlFilters(new URL('https://example.com/proposals?messages=mentions'))).toEqual({
+      messages: 'mentions',
+    });
+    expect(parseUrlFilters(new URL('https://example.com/proposals?messages=invalid'))).toEqual({});
+  });
+
   it('returns empty filters for URL without search parameters', () => {
     const url = new URL('https://example.com/proposals');
     const result = parseUrlFilters(url);

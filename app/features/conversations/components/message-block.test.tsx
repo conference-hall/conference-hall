@@ -93,6 +93,29 @@ describe('MessageBlock component', () => {
     await expect.element(page.getByText('New', { exact: true })).toBeInTheDocument();
   });
 
+  it('renders mentions with the current name of the users', async () => {
+    const mentions = [{ userId: 'user-2', name: 'Bruce Wayne' }];
+    await renderComponent({ message: { ...message, content: 'Ask @[Old name](user-2) please', mentions } });
+
+    await expect.element(page.getByText('@Bruce Wayne')).toHaveClass('font-semibold');
+    await expect.element(page.getByText('Ask @Bruce Wayne please')).toBeInTheDocument();
+    await expect.element(page.getByText('Mentioned you')).not.toBeInTheDocument();
+  });
+
+  it('highlights a mention of the current user', async () => {
+    const mentions = [{ userId: 'user-1', name: 'John Doe' }];
+    await renderComponent({ message: { ...message, content: 'Ask @[John Doe](user-1)', mentions } });
+
+    await expect.element(page.getByText('@John Doe')).toHaveClass('bg-indigo-100');
+    await expect.element(page.getByText('Mentioned you')).toBeInTheDocument();
+  });
+
+  it('renders the content as is when the message has no mentions', async () => {
+    await renderComponent({ message: { ...message, content: 'See @[types](node)' } });
+
+    await expect.element(page.getByText('See @[types](node)')).toBeInTheDocument();
+  });
+
   it('renders message with reactions', async () => {
     const messageWithReactions: Message = {
       ...message,

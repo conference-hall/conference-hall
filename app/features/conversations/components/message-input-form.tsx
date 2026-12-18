@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { Form, useFetcher } from 'react-router';
 import { Button } from '~/design-system/button.tsx';
 import { Label, Subtitle } from '~/design-system/typography.tsx';
-import { MESSAGE_MAX_LENGTH, type Message } from '~/shared/types/conversation.types.ts';
+import { MESSAGE_MAX_LENGTH, type MentionableMember, type Message } from '~/shared/types/conversation.types.ts';
+import { getMentionOptionId, MentionSuggestions } from './mention-suggestions.tsx';
+import { useMentionInput } from './use-mention-input.ts';
+
+const NO_MEMBERS: Array<MentionableMember> = [];
 
 type Props = {
   channel: string;
@@ -14,6 +18,7 @@ type Props = {
   buttonLabel?: string;
   message?: Message;
   autoFocus?: boolean;
+  mentionableMembers?: Array<MentionableMember>;
   onOptimisticSave?: (data: { id?: string; content: string }) => void;
   onClose?: VoidFunction;
 };
@@ -26,6 +31,7 @@ export function MessageInputForm({
   buttonLabel,
   message,
   autoFocus = false,
+  mentionableMembers = NO_MEMBERS,
   onClose,
 }: Props) {
   const { t } = useTranslation();
@@ -34,11 +40,15 @@ export function MessageInputForm({
   const formRef = useRef<HTMLFormElement>(null);
   const fetcherKey = message?.id ? `save-message:${message.id}` : 'save-message:new';
   const fetcher = useFetcher({ key: fetcherKey });
-  const [charCount, setCharCount] = useState(message?.content?.length ?? 0);
+  const mentionsEnabled = mentionableMembers.length > 0;
+  const mentionListId = useId();
+  const mentionInput = useMentionInput({ textareaRef, members: mentionableMembers, content: message?.content ?? '' });
+  const [charCount, setCharCount] = useState(mentionInput.initialText.length);
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
+    formData.set('message', mentionInput.encode());
 
     const data = Object.fromEntries(formData);
     onOptimisticSave?.({ id: message?.id, content: String(data.message) });
@@ -46,7 +56,8 @@ export function MessageInputForm({
 
     await fetcher.submit(formData, { method: 'POST', preventScrollReset: true, flushSync: true });
     formRef.current?.reset();
-    setCharCount(message?.content?.length ?? 0);
+    mentionInput.reset();
+    setCharCount(mentionInput.initialText.length);
     if (!message) {
       requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     }
@@ -55,7 +66,7 @@ export function MessageInputForm({
   const isLoading = fetcher.state === 'submitting';
 
   useHotkey('Mod+Enter', () => formRef.current?.requestSubmit(), { target: textareaRef });
-  useHotkey('Escape', () => onClose?.(), { target: textareaRef, enabled: !!onClose });
+  useHotkey('Escape', () => onClose?.(), { target: textareaRef, enabled: !!onClose && !mentionInput.isOpen });
 
   return (
     <Form ref={formRef} className="relative w-full scroll-mb-4" navigate={false} onSubmit={handleSubmit}>
@@ -72,8 +83,20 @@ export function MessageInputForm({
           name="message"
           required
           maxLength={MESSAGE_MAX_LENGTH}
-          defaultValue={message?.content}
-          onChange={(event) => setCharCount(event.target.value.length)}
+          defaultValue={mentionInput.initialText}
+          onChange={(event) => {
+            setCharCount(event.target.value.length);
+            mentionInput.onTextChange();
+          }}
+          onSelect={mentionInput.onSelectionChange}
+          onKeyDown={mentionInput.onKeyDown}
+          onBlur={mentionInput.onBlur}
+          aria-autocomplete={mentionsEnabled ? 'list' : undefined}
+          aria-haspopup={mentionsEnabled ? 'listbox' : undefined}
+          aria-controls={mentionInput.isOpen ? mentionListId : undefined}
+          aria-activedescendant={
+            mentionInput.isOpen ? getMentionOptionId(mentionListId, mentionInput.activeIndex) : undefined
+          }
           aria-label={inputLabel}
           placeholder={placeholder}
           autoComplete="off"
@@ -82,6 +105,18 @@ export function MessageInputForm({
           className="block w-full resize-none border-0 bg-transparent py-1.5 text-sm leading-6 text-gray-900 placeholder:text-gray-400 focus:ring-0"
         />
       </div>
+
+      {mentionInput.isOpen ? (
+        <MentionSuggestions
+          id={mentionListId}
+          textareaRef={textareaRef}
+          start={mentionInput.start}
+          members={mentionInput.suggestions}
+          activeIndex={mentionInput.activeIndex}
+          onActivate={mentionInput.setActiveIndex}
+          onSelect={mentionInput.select}
+        />
+      ) : null}
 
       {/*oxlint-disable-next-line jsx-a11y/click-events-have-key-events,jsx-a11y/no-static-element-interactions */}
       <div

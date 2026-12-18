@@ -17,6 +17,11 @@ export function FiltersTags({ filters, filteredSpeaker }: FiltersBadgesProps) {
   );
   if (!hasFilters) return null;
 
+  const messagesLabels = {
+    new: t('event-management.proposals.list.new-messages'),
+    mentions: t('event-management.proposals.list.mentions'),
+  };
+
   return (
     <div className="flex flex-wrap items-baseline gap-2">
       <Text variant="secondary" weight="medium">
@@ -26,7 +31,7 @@ export function FiltersTags({ filters, filteredSpeaker }: FiltersBadgesProps) {
       {reviews?.toSorted().map((review) => (
         <FilterTag key={review} name="reviews" value={t(`common.review.status.${review}`)} specificValue={review} />
       ))}
-      <FilterTag name="messages" value={messages ? t('event-management.proposals.list.new-messages') : undefined} />
+      <FilterTag name="messages" value={messages ? messagesLabels[messages] : undefined} />
       <FilterTag name="status" value={status ? t(`common.proposals.status.${status}`) : undefined} />
       <FilterTag name="confirmation" value={confirmation ? t(`common.proposals.status.${confirmation}`) : undefined} />
       <FilterTag name="formats" value={event.formats.find((format) => format.id === formats)?.name} />

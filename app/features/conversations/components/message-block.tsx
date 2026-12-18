@@ -1,4 +1,4 @@
-import { FaceSmileIcon } from '@heroicons/react/24/outline';
+import { AtSymbolIcon, FaceSmileIcon } from '@heroicons/react/24/outline';
 import { cx } from 'class-variance-authority';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,8 +10,9 @@ import { EmojiPicker } from '~/design-system/emojis/emoji-picker.tsx';
 import { EmojiReactions } from '~/design-system/emojis/emoji-reactions.tsx';
 import { Text, typography } from '~/design-system/typography.tsx';
 import { TimeDistance } from '~/design-system/utils/time-distance.tsx';
-import type { Message } from '~/shared/types/conversation.types.ts';
+import type { MentionableMember, Message } from '~/shared/types/conversation.types.ts';
 import { MessageActionsMenu } from './message-actions-menu.tsx';
+import { MessageContent } from './message-content.tsx';
 import { MESSAGE_EMOJIS } from './message-emojis.tsx';
 import { MessageInputForm } from './message-input-form.tsx';
 import { useOptimisticReactions } from './use-optimistic-reactions.ts';
@@ -22,6 +23,7 @@ type Props = {
   onOptimisticSave?: (data: { id?: string; content: string }) => void;
   onOptimisticDelete?: (id: string) => void;
   canManageConversations?: boolean;
+  mentionableMembers?: Array<MentionableMember>;
   showRoleBadge?: boolean;
   showAvatarOnMobile?: boolean;
   isNew?: boolean;
@@ -35,6 +37,7 @@ export function MessageBlock({
   onOptimisticSave,
   onOptimisticDelete,
   canManageConversations = false,
+  mentionableMembers,
   showRoleBadge = true,
   showAvatarOnMobile = false,
   isNew = false,
@@ -45,6 +48,7 @@ export function MessageBlock({
   const currentUser = useUser();
 
   const [isEditing, setEditing] = useState(false);
+  const isMentioned = isUserMentioned(message, currentUser?.id);
   const { reactions, onChangeReaction } = useOptimisticReactions(message, channel);
 
   return (
@@ -90,7 +94,13 @@ export function MessageBlock({
           <TimeDistance date={message.sentAt} tooltip="right" />
         </a>
         {showRoleBadge && message.sender.role ? <Badge compact>{message.sender.role}</Badge> : null}
-        {plain && isNew ? (
+        {isMentioned ? (
+          <span className="ml-1 flex items-center gap-1 self-center text-xs font-semibold text-indigo-700">
+            <AtSymbolIcon className="size-4" aria-hidden="true" />
+            {t('common.conversation.mention.you')}
+          </span>
+        ) : null}
+        {plain && isNew && !isMentioned ? (
           <span className="ml-1 flex items-center gap-1 self-center text-xs font-semibold text-blue-700">
             <StatusPill status="info" size="sm" />
             {t('common.new')}
@@ -105,10 +115,11 @@ export function MessageBlock({
           inputLabel={t('common.conversation.edit.label')}
           onOptimisticSave={onOptimisticSave}
           onClose={() => setEditing(false)}
+          mentionableMembers={mentionableMembers?.filter(({ userId }) => userId !== message.sender.userId)}
           autoFocus
         />
       ) : (
-        <Text className="wrap-break-word whitespace-pre-line">{message.content}</Text>
+        <MessageContent content={message.content} mentions={message.mentions} currentUserId={currentUser?.id} />
       )}
 
       {reactions.length > 0 ? (
@@ -121,4 +132,8 @@ export function MessageBlock({
       ) : null}
     </div>
   );
+}
+
+export function isUserMentioned(message: Message, userId?: string) {
+  return message.mentions?.some((mention) => mention.userId === userId) ?? false;
 }
