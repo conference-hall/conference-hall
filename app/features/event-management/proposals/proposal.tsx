@@ -333,7 +333,7 @@ export default function ProposalReviewLayoutRoute({ params, loaderData, actionDa
             <p>
               <Trans
                 i18nKey="event-management.proposal-page.keyboard-shortcuts.hint"
-                components={[<Kbd key="0">n</Kbd>, <Kbd key="1">p</Kbd>]}
+                components={[<Kbd key="0">n</Kbd>, <Kbd key="1">→</Kbd>, <Kbd key="2">p</Kbd>, <Kbd key="3">←</Kbd>]}
               />
             </p>
             {event.reviewEnabled ? (

@@ -485,7 +485,7 @@
   "event-management.proposal-page.feedbacks.archived": "Proposition archivée.",
   "event-management.proposal-page.feedbacks.restored": "Proposition restaurée.",
   "event-management.proposal-page.feedbacks.saved": "Proposition sauvegardée.",
-  "event-management.proposal-page.keyboard-shortcuts.hint": "<0/> suivant, <1/> précédent",
+  "event-management.proposal-page.keyboard-shortcuts.hint": "<0/> / <1/> suivant, <2/> / <3/> précédent",
   "event-management.proposal-page.keyboard-shortcuts.review-hint": "<0/> à <1/> pour noter, <2/> favori, <3/> sans avis",
   "event-management.proposal-page.new-messages_one": "1 nouveau message",
   "event-management.proposal-page.new-messages_other": "{{count}} nouveaux messages",
