@@ -21,7 +21,18 @@ export const test = base.extend<{ forEachTest: void }>({
     },
     { auto: true },
   ],
+  context: async ({ context }, use) => {
+    await context.route(isExternalRequest, (route) => route.abort());
+    await use(context);
+  },
 });
+
+// Turnstile is loaded from Cloudflare by the auth pages.
+const ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'challenges.cloudflare.com'];
+
+function isExternalRequest(url: URL) {
+  return !ALLOWED_HOSTS.includes(url.hostname);
+}
 
 export async function resetMailbox() {
   await fetch(`${MAILBOX_URL}/api/v1/messages`, { method: 'DELETE' });
