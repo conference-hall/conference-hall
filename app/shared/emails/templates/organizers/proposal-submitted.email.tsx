@@ -54,9 +54,8 @@ ProposalSubmittedEmail.buildPayload = (data: TemplateData, locale = 'en'): Email
     template: 'organizers-proposal-submitted',
     subject: t('organizers.proposal-submitted.subject', {
       event: data.event.name,
-      interpolation: { escapeValue: false },
     }),
-    from: t('common.email.from.event', { event: data.event.name, interpolation: { escapeValue: false } }),
+    from: t('common.email.from.event', { event: data.event.name }),
     to: [data.event.emailOrganizer],
     data,
     locale,

@@ -30,7 +30,6 @@ export default function ProposalSubmittedEmail({ event, proposal, locale, custom
             {t('speakers.proposal-submitted.body.text1', {
               proposal: proposal.title,
               event: event.name,
-              interpolation: { escapeValue: false },
             })}
           </Text>
 
@@ -55,9 +54,8 @@ ProposalSubmittedEmail.buildPayload = (data: TemplateData, localeOverride?: stri
     template: 'speakers-proposal-submitted',
     subject: t('speakers.proposal-submitted.subject', {
       event: data.event.name,
-      interpolation: { escapeValue: false },
     }),
-    from: t('common.email.from.event', { event: data.event.name, interpolation: { escapeValue: false } }),
+    from: t('common.email.from.event', { event: data.event.name }),
     to: data.proposal.speakers.map((speaker) => speaker.email),
     data,
     locale,

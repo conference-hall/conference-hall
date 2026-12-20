@@ -29,7 +29,6 @@ export default function ProposalRejectedEmail({ event, proposal, locale, customi
             {t('speakers.proposal-rejected.body.text1', {
               event: event.name,
               proposal: proposal.title,
-              interpolation: { escapeValue: false },
             })}
           </Text>
 
@@ -50,8 +49,8 @@ ProposalRejectedEmail.buildPayload = (data: TemplateData, localeOverride?: strin
 
   return {
     template: 'speakers-proposal-rejected',
-    subject: t('speakers.proposal-rejected.subject', { event: data.event.name, interpolation: { escapeValue: false } }),
-    from: t('common.email.from.event', { event: data.event.name, interpolation: { escapeValue: false } }),
+    subject: t('speakers.proposal-rejected.subject', { event: data.event.name }),
+    from: t('common.email.from.event', { event: data.event.name }),
     to: data.proposal.speakers.map((speaker) => speaker.email),
     data,
     locale,

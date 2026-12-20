@@ -38,12 +38,10 @@ export function CallForPaperElapsedTimeLabel({ state, start, end }: CallForPaper
     case 'CLOSED':
       return t('common.cfp.elapsed-time-label.CLOSED', {
         date: formatDistance(start, locale, 'to'),
-        interpolation: { escapeValue: false },
       });
     case 'OPENED':
       return t('common.cfp.elapsed-time-label.OPENED', {
         date: formatDistance(end, locale, 'to'),
-        interpolation: { escapeValue: false },
       });
     case 'FINISHED':
       return t('common.cfp.elapsed-time-label.FINISHED');
@@ -69,17 +67,14 @@ export function CallForPaperDateLabel({ state, start, end, format }: CallForPape
     case 'CLOSED':
       return t('common.cfp.date-label.CLOSED', {
         date: formatDatetime(start, options),
-        interpolation: { escapeValue: false },
       });
     case 'OPENED':
       return t('common.cfp.date-label.OPENED', {
         date: formatDatetime(end, options),
-        interpolation: { escapeValue: false },
       });
     case 'FINISHED':
       return t('common.cfp.date-label.FINISHED', {
         date: formatDatetime(end, options),
-        interpolation: { escapeValue: false },
       });
   }
 }

@@ -30,9 +30,7 @@ export default function ProposalAcceptedEmail({ event, proposal, locale, customi
       {customization?.content ? (
         <EmailMarkdown variables={{ proposal: proposal.title }}>{customization.content}</EmailMarkdown>
       ) : (
-        <Text>
-          {t('speakers.proposal-accepted.body.text1', { event: event.name, interpolation: { escapeValue: false } })}
-        </Text>
+        <Text>{t('speakers.proposal-accepted.body.text1', { event: event.name })}</Text>
       )}
 
       <Section className={styles.card}>
@@ -42,7 +40,6 @@ export default function ProposalAcceptedEmail({ event, proposal, locale, customi
           {proposal.formats.length > 0
             ? t('speakers.proposal-accepted.body.formats', {
                 formats: proposal.formats.map((f) => f.name),
-                interpolation: { escapeValue: false },
               })
             : null}
         </Text>
@@ -63,8 +60,8 @@ ProposalAcceptedEmail.buildPayload = (data: TemplateData, localeOverride?: strin
 
   return {
     template: 'speakers-proposal-accepted',
-    subject: t('speakers.proposal-accepted.subject', { event: data.event.name, interpolation: { escapeValue: false } }),
-    from: t('common.email.from.event', { event: data.event.name, interpolation: { escapeValue: false } }),
+    subject: t('speakers.proposal-accepted.subject', { event: data.event.name }),
+    from: t('common.email.from.event', { event: data.event.name }),
     to: data.proposal.speakers.map((speaker) => speaker.email),
     data,
     locale,
