@@ -20,7 +20,7 @@ interface BarListProps<T = unknown> extends React.ComponentProps<'div'> {
 }
 
 function BarListInner<T>({
-  data = [],
+  data,
   valueFormatter = (value) => value.toString(),
   showAnimation = false,
   sortOrder = 'descending',

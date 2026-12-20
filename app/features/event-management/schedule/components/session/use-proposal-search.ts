@@ -23,7 +23,7 @@ export function useProposalSearch(): UseProposalSearch {
   const load = useDebouncedCallback((query: string) => {
     const params = new URLSearchParams({ query, kind: 'proposals' });
     const route = href('/team/:team/:event/autocomplete', { team: team ?? '', event: event ?? '' });
-    fetcher.load(`${route}?${params.toString()}`);
+    void fetcher.load(`${route}?${params.toString()}`);
     // Request dispatched: the fetcher state now drives the indicator.
     setPending(false);
   }, 300);

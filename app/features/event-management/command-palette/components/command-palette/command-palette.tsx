@@ -76,7 +76,7 @@ export function CommandPalette({
       const value = event.target.value;
       setTyping(true);
       setQuery(value);
-      debouncedSearch(value);
+      void debouncedSearch(value);
     },
     [debouncedSearch],
   );

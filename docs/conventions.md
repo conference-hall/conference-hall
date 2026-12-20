@@ -33,3 +33,8 @@ Imports keep the `.ts`/`.tsx` extension. Use the `~/` alias for `app/` and `test
 ## Formatting and lint
 
 oxfmt, `prisma format` and oxlint own the style; `pnpm check` runs them plus `tsc`, `knip` and `pnpm i18n:check`, as in CI.
+
+`pnpm lint` runs `react-router typegen` first, then oxlint with type-aware rules (`oxlint-tsgolint`): without the generated `./+types/*`, route types resolve to `any` and the rules miss or invent issues. The per-file edit hook runs oxlint without type information, to stay fast.
+
+- `no-floating-promises` is on: await a promise, or mark it ignored with `void`. React Router `submit`, `navigate` and `fetcher.submit` are allowed without `void`, since they are fire-and-forget by design.
+- `no-base-to-string`, `restrict-template-expressions`, `unbound-method` and `require-array-sort-compare` are off: on this codebase they only flag `String(formData.get(...))`, static methods passed as callbacks, mocks and intentional sorts.

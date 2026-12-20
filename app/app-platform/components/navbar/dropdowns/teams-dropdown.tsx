@@ -18,7 +18,7 @@ type Props = {
   teams: Array<{ slug: string; name: string }>;
 };
 
-export function TeamsDropdown({ teams = [] }: Props) {
+export function TeamsDropdown({ teams }: Props) {
   const { t } = useTranslation();
   const { team } = useParams();
 

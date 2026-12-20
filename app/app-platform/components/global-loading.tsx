@@ -21,7 +21,7 @@ function GlobalLoadingComponent() {
   React.useEffect(() => {
     if (!ref.current) return;
 
-    Promise.allSettled(ref.current.getAnimations().map(({ finished }) => finished)).then(
+    void Promise.allSettled(ref.current.getAnimations().map(({ finished }) => finished)).then(
       () => !active && setAnimationComplete(true),
     );
   }, [active]);

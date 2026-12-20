@@ -66,8 +66,8 @@ describe('ResetPasswordForm', () => {
 
   it('calls authClient.resetPassword and onSuccess on success', async () => {
     vi.mocked(authClient.resetPassword).mockImplementation(async (_data, options) => {
-      options?.onRequest?.({} as any);
-      options?.onSuccess?.({} as any);
+      void options?.onRequest?.({} as any);
+      void options?.onSuccess?.({} as any);
     });
 
     await renderComponent();
@@ -84,8 +84,8 @@ describe('ResetPasswordForm', () => {
 
   it('displays an error message on failure', async () => {
     vi.mocked(authClient.resetPassword).mockImplementation(async (_data, options) => {
-      options?.onRequest?.({} as any);
-      options?.onError?.({ error: { code: 'INVALID_TOKEN' } } as any);
+      void options?.onRequest?.({} as any);
+      void options?.onError?.({ error: { code: 'INVALID_TOKEN' } } as any);
     });
 
     await renderComponent();

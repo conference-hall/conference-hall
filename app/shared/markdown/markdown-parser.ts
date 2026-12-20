@@ -62,10 +62,11 @@ function stats(source: string | null) {
       }
     },
   });
-  marked.parse(source);
+  void marked.parse(source);
 
   const rawText = text.trim();
   return {
+    // oxlint-disable-next-line typescript/no-misused-spread -- counts code points on purpose.
     chars: [...rawText].length,
     words: rawText.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length,
   };

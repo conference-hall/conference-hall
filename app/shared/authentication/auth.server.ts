@@ -117,7 +117,7 @@ function getSecondaryStorage() {
     get: async (key: string) => {
       return await redis.get(`auth:${key}`);
     },
-    set: async (key: string, value: string, ttl?: number | undefined) => {
+    set: async (key: string, value: string, ttl?: number) => {
       if (ttl) await redis.set(`auth:${key}`, value, { expiration: { type: 'EX', value: ttl } });
       else await redis.set(`auth:${key}`, value);
     },

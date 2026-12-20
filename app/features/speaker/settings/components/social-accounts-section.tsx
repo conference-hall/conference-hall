@@ -122,10 +122,13 @@ function UserInfo({ account }: UserInfoProps) {
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
-    authClient.accountInfo({ query: { accountId: account.id } }).then(({ data, error }) => {
-      if (error) return;
-      setEmail(data.user.email || null);
-    });
+    authClient
+      .accountInfo({ query: { accountId: account.id } })
+      .then(({ data, error }) => {
+        if (error) return;
+        setEmail(data.user.email || null);
+      })
+      .catch(() => {});
   }, [account.id]);
 
   if (!email) return null;

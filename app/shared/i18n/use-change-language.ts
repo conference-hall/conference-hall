@@ -6,7 +6,7 @@ export function useChangeLanguage(locale: string) {
 
   useEffect(() => {
     if (i18n.language !== locale) {
-      i18n.changeLanguage(locale);
+      void i18n.changeLanguage(locale);
     }
   }, [locale, i18n]);
 }

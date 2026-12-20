@@ -13,7 +13,7 @@ interface CategoryBarProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const CategoryBar = React.forwardRef<HTMLDivElement, CategoryBarProps>(
-  ({ values = [], colors = [], className, ...props }, forwardedRef) => {
+  ({ values, colors, className, ...props }, forwardedRef) => {
     const maxValue = React.useMemo(() => sumNumericArray(values), [values]);
 
     return (

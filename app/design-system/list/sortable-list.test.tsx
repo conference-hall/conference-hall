@@ -12,9 +12,9 @@ const ITEMS: Array<Item> = [
 ];
 
 describe('SortableList component', () => {
-  const renderComponent = (items: Array<Item> = ITEMS) => {
+  const renderComponent = async (items: Array<Item> = ITEMS) => {
     const onReorder = vi.fn();
-    const screen = page.render(
+    const screen = await page.render(
       <I18nextProvider i18n={i18nTest}>
         <SortableList
           items={items}

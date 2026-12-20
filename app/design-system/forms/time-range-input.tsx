@@ -27,7 +27,7 @@ export function TimeRangeInput({
   end,
   min = 0,
   max = MINUTES_IN_DAY,
-  step = 60,
+  step,
   startRelative,
   hideFromLabel,
   hideToLabel,
