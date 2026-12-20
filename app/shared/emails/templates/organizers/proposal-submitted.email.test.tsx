@@ -6,7 +6,7 @@ describe('Proposal Submitted', () => {
   describe('Special Characters Handling', () => {
     const event: TemplateData['event'] = {
       slug: 'bdx-io',
-      name: 'BDX I/O',
+      name: 'BDX I/O & Co',
       logo: null,
       emailOrganizer: 'test@bdxio.com',
       emailNotifications: null,
@@ -22,8 +22,8 @@ describe('Proposal Submitted', () => {
     it('Payload does not escape special characters', async () => {
       const payload = ProposalSubmittedEmail.buildPayload({ event, proposal }, 'fr');
 
-      expect(payload.subject).toContain('BDX I/O');
-      expect(payload.from).toContain('BDX I/O');
+      expect(payload.subject).toContain('BDX I/O & Co');
+      expect(payload.from).toContain('BDX I/O & Co');
     });
 
     it('Plain text does not escape special characters', async () => {
@@ -31,7 +31,7 @@ describe('Proposal Submitted', () => {
         plainText: true,
       });
 
-      expect(result).not.toContain('&#x2F;');
+      expect(result).not.toContain('&amp;');
       expect(result).toContain('Gwenaëlle B.');
       expect(result).toContain('Random Proposal w/ special characters ✨');
     });
