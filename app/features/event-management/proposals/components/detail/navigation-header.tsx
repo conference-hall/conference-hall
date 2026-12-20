@@ -57,7 +57,7 @@ export function NavigationHeader({
       keyboardEvent.preventDefault();
       navigate({ pathname, search: searchParams.toString() });
     },
-    options: { enabled: !!pathname, preventDefault: false, stopPropagation: false },
+    options: { enabled: !!pathname, requireReset: true, preventDefault: false, stopPropagation: false },
   });
 
   useHotkeys([

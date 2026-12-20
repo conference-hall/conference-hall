@@ -121,6 +121,20 @@ describe('NavigationHeader', () => {
     await expect.element(page.getByText('2/3')).toBeInTheDocument();
   });
 
+  it('moves only once while a navigation key is held down', async () => {
+    await renderComponent();
+
+    const keydown = (repeat: boolean) =>
+      new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', repeat, bubbles: true, cancelable: true });
+    const press = keydown(false);
+    const autoRepeat = keydown(true);
+    document.body.dispatchEvent(press);
+    document.body.dispatchEvent(autoRepeat);
+
+    expect(press.defaultPrevented).toBe(true);
+    expect(autoRepeat.defaultPrevented).toBe(false);
+  });
+
   it('lets keys through when the focus is outside the page', async () => {
     await renderComponent();
     const outside = page.getByRole('button', { name: 'Outside' }).element() as HTMLElement;
