@@ -49,6 +49,22 @@ describe('extractSocialProfile', () => {
     });
   });
 
+  it('decodes percent-encoded profile', () => {
+    expect(extractSocialProfile('https://www.linkedin.com/in/andr%C3%A9-dupont-12ab34cd/')).toEqual({
+      name: 'linkedin',
+      profile: 'andré-dupont-12ab34cd',
+      url: 'https://www.linkedin.com/in/andr%C3%A9-dupont-12ab34cd/',
+    });
+  });
+
+  it('keeps raw profile when percent-encoding is malformed', () => {
+    expect(extractSocialProfile('https://www.linkedin.com/in/andr%E9-dupont/')).toEqual({
+      name: 'linkedin',
+      profile: 'andr%E9-dupont',
+      url: 'https://www.linkedin.com/in/andr%E9-dupont/',
+    });
+  });
+
   it('returns link for unknown domain', () => {
     expect(extractSocialProfile('https://unknown/d/d/d')).toEqual({
       name: 'link',

@@ -34,7 +34,7 @@ export function extractSocialProfile(url: string): { name: SocialName; profile: 
 
     const platform = SOCIAL_PLATFORMS[domain] || 'link';
     const segments = parsedUrl.pathname.split('/').filter(Boolean);
-    const profile = segments.length > 0 ? segments[segments.length - 1] : null;
+    const profile = segments.length > 0 ? safeDecode(segments[segments.length - 1]) : null;
 
     if (platform === 'link' || profile === null) {
       return { name: 'link', profile: null, url };
@@ -43,5 +43,13 @@ export function extractSocialProfile(url: string): { name: SocialName; profile: 
     return { name: platform, profile, url };
   } catch {
     return { name: 'link', profile: null, url };
+  }
+}
+
+function safeDecode(segment: string) {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
   }
 }
