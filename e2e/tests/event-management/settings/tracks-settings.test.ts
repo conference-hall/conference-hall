@@ -145,7 +145,7 @@ test('keeps format settings when toggled in quick succession', async ({ context,
   await tracksPage.formatsRequiredSwitch.click();
   await expect(tracksPage.formatsAllowMultipleSwitch).toBeChecked();
   await expect(tracksPage.formatsRequiredSwitch).toBeChecked();
-  await page.waitForLoadState('networkidle');
+  await expect(tracksPage.toast).toContainText('Track setting updated.');
 
   await page.reload();
   await expect(tracksPage.formatsAllowMultipleSwitch).toBeChecked();
