@@ -52,6 +52,7 @@ describe('DiscussionCard component', () => {
     selectedTab: 'comments',
     onSelectTab: vi.fn(),
     comments: [comment('c1', 'Bruce Wayne', 'Great talk'), comment('c2', 'Diana Prince', 'Too generic')],
+    mentionableMembers: [{ userId: 'user-9', name: 'Peter Parker', picture: null, role: 'REVIEWER' }],
     reviews: [review('r1', 'Bruce Wayne', 4), review('r2', 'Diana Prince', 2)],
     reviewsSummary: { average: 3, positives: 0, negatives: 0 },
     speakerConversation: null,
@@ -282,5 +283,31 @@ describe('DiscussionCard component', () => {
     await expect.element(panel.getByRole('listitem').getByText('ORGANIZER', { exact: true })).toBeInTheDocument();
     await expect.element(page.getByRole('tab', { name: 'Speakers 1' })).toBeInTheDocument();
     await expect.element(panel.getByText('Start a conversation with speakers')).not.toBeInTheDocument();
+  });
+
+  it('flags an unseen mention on the Team tab and on the comment', async () => {
+    const mention: Message = {
+      ...comment('c1', 'Bruce Wayne', 'Agreed @[Clark Kent](user-1)'),
+      mentions: [{ userId: 'user-1', name: 'Clark Kent' }],
+      isNew: true,
+      isNewMention: true,
+    };
+    await renderComponent({ comments: [mention] });
+
+    await expect.element(page.getByRole('tab', { name: /Team 1 .*You were mentioned/ })).toBeInTheDocument();
+    const row = page.getByRole('listitem');
+    await expect.element(row).toHaveClass('bg-indigo-50');
+    await expect.element(row.getByText('Mentioned you')).toBeInTheDocument();
+    await expect.element(row.getByText('@Clark Kent')).toBeInTheDocument();
+  });
+
+  it('suggests the members to mention in the Team tab only', async () => {
+    await renderComponent();
+    await page.getByRole('textbox', { name: 'Add your comment' }).fill('@');
+    await expect.element(page.getByRole('option', { name: /Peter Parker/ })).toBeInTheDocument();
+
+    await renderComponent({ selectedTab: 'speakers', speakerConversation: { messages: [], recipients } });
+    await page.getByRole('textbox', { name: /^Send a message to/ }).fill('@');
+    await expect.element(page.getByRole('listbox')).not.toBeInTheDocument();
   });
 });

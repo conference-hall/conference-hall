@@ -5,6 +5,7 @@ import { getRandomColor } from '~/shared/colors/colors.ts';
 import { logger } from '~/shared/logger/logger.server.ts';
 import { StorageService } from '~/shared/storage/storage.server.ts';
 import { disconnectRedis, resetRedis } from '../app/shared/cache/redis.server.ts';
+import { formatMention } from '../app/shared/mentions/mentions.ts';
 import { db } from '../prisma/db.server.ts';
 import { eventCategoryFactory } from '../tests/factories/categories.ts';
 import { conversationMessageFactory } from '../tests/factories/conversation-messages.ts';
@@ -332,6 +333,14 @@ async function seed() {
     attributes: {
       content:
         'Solid technical content and experienced speakers. However, microservices and Kubernetes topics are quite common at conferences these days. The proposal would benefit from highlighting unique insights or novel approaches to stand out from similar talks.',
+    },
+  });
+  await conversationMessageFactory({
+    conversation: conversation2,
+    sender: user2,
+    mentions: [user],
+    attributes: {
+      content: `${formatMention({ userId: user.id, name: user.name })} you know these speakers, what do you think?`,
     },
   });
 

@@ -20,6 +20,9 @@ export class ProposalPage extends PageObject {
   readonly newMessagesPill = this.page.getByRole('button', { name: /new messages?$/ });
   readonly reviewsLink = this.page.getByRole('button', { name: /^\d+ reviews?$/ });
   readonly commentInput = this.page.getByRole('textbox', { name: 'Add your comment' });
+  readonly mentionSuggestions = this.page.getByRole('listbox', { name: 'Team members to mention' });
+  readonly mentionOptions = this.mentionSuggestions.getByRole('option');
+  readonly mentionedButton = this.page.getByRole('button', { name: 'You were mentioned' });
   readonly commentButton = this.page.getByRole('button', { name: 'Comment' });
   readonly speakerMessageInput = this.discussionPanel.getByRole('textbox', { name: /^Send a message to/ });
   readonly sendToSpeakersButton = this.discussionPanel.getByRole('button', { name: 'Send to speakers' });

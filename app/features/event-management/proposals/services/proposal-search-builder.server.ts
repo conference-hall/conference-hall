@@ -50,6 +50,7 @@ type ProposalRow = {
   userReviewFeeling: ReviewFeeling | null;
   commentCount: number;
   hasNewMessages: boolean;
+  hasNewMentions: boolean;
 };
 
 type StatisticsRow = { total: bigint; reviewed: bigint };
@@ -212,7 +213,8 @@ export class ProposalSearchBuilder {
           p."submittedAt",
           ${reviewSelect},
           COALESCE(comment_count.count, 0)::INTEGER AS "commentCount",
-          ${this.options.withMessages ? Prisma.sql`COALESCE(new_messages.has_new, false)` : Prisma.sql`false`} AS "hasNewMessages"
+          ${this.options.withMessages ? Prisma.sql`COALESCE(new_messages.has_new, false)` : Prisma.sql`false`} AS "hasNewMessages",
+          ${this.options.withMessages ? this.buildNewMentionsCondition() : Prisma.sql`false`} AS "hasNewMentions"
         FROM proposals p
         ${reviewAggJoin}
         ${userReviewJoin}
@@ -304,6 +306,7 @@ export class ProposalSearchBuilder {
   }
 
   private buildMessagesCondition(): Prisma.Sql | null {
+    if (this.filters.messages === 'mentions') return this.buildNewMentionsCondition();
     if (this.filters.messages !== 'new') return null;
     return Prisma.sql`(
       EXISTS (
@@ -326,6 +329,19 @@ export class ProposalSearchBuilder {
           AND cm."senderId" != ${this.userId}
           AND (cp."lastSeenAt" IS NULL OR cm."createdAt" > cp."lastSeenAt")
       )
+    )`;
+  }
+
+  private buildNewMentionsCondition(): Prisma.Sql {
+    return Prisma.sql`EXISTS (
+      SELECT 1
+      FROM conversations c
+      INNER JOIN conversation_messages cm ON cm."conversationId" = c.id
+      INNER JOIN conversation_mentions mention ON mention."messageId" = cm.id AND mention."userId" = ${this.userId}
+      LEFT JOIN conversation_participants cp ON cp."conversationId" = c.id AND cp."userId" = ${this.userId}
+      WHERE c."proposalId" = p.id
+        AND c."type" = 'PROPOSAL_REVIEW_COMMENTS'
+        AND (cp."lastSeenAt" IS NULL OR mention."createdAt" > cp."lastSeenAt")
     )`;
   }
 
@@ -606,6 +622,7 @@ export class ProposalSearchBuilder {
       },
       commentCount: row.commentCount,
       hasNewMessages: row.hasNewMessages,
+      hasNewMentions: row.hasNewMentions,
     };
   }
 }

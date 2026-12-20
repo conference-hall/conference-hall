@@ -13,7 +13,7 @@ type Props = {
   event: string;
   proposals: Array<ProposalData>;
   pagination: { current: number; total: number };
-  statistics: { total: number; reviewed: number; hasNewMessages: boolean };
+  statistics: { total: number; reviewed: number; hasNewMessages: boolean; hasNewMentions: boolean };
   filtersHash: string;
 };
 
@@ -34,6 +34,7 @@ export function ProposalsList({ team, event, proposals, pagination, statistics, 
         total={statistics.total}
         totalReviewed={statistics.reviewed}
         hasNewMessages={statistics.hasNewMessages}
+        hasNewMentions={statistics.hasNewMentions}
         totalSelected={selector.totalSelected}
         selection={selector.selection}
         isAllPagesSelected={selector.isAllPagesSelected}

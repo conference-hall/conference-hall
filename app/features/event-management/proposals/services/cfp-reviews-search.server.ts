@@ -20,7 +20,11 @@ export class CfpReviewsSearch {
       withReviews: true,
       withMessages: true,
     });
-    const [statistics, hasNewMessages] = await Promise.all([search.statistics(), this.hasNewMessages()]);
+    const [statistics, hasNewMessages, hasNewMentions] = await Promise.all([
+      search.statistics(),
+      this.hasNewMessages(),
+      this.hasNewMentions(),
+    ]);
     const pagination = new Pagination({ page, total: statistics.total });
     const proposals = await search.proposalsByPage(pagination);
 
@@ -28,7 +32,7 @@ export class CfpReviewsSearch {
       filters: search.filters,
       filteredSpeaker: search.filteredSpeaker,
       speakersFilterIgnored: search.speakersFilterIgnored,
-      statistics: { ...statistics, hasNewMessages },
+      statistics: { ...statistics, hasNewMessages, hasNewMentions },
       pagination: { current: pagination.page, total: pagination.pageCount },
       results: proposals.map((proposal) => ({
         id: proposal.id,
@@ -49,8 +53,32 @@ export class CfpReviewsSearch {
         },
         commentCount: proposal.commentCount,
         hasNewMessages: proposal.hasNewMessages,
+        hasNewMentions: proposal.hasNewMentions,
       })),
     };
+  }
+
+  private async hasNewMentions(): Promise<boolean> {
+    const { event, userId } = this.authorizedEvent;
+    const rows = await db.$queryRaw<Array<{ exists: boolean }>>(
+      Prisma.sql`
+        SELECT EXISTS (
+          SELECT 1
+          FROM conversation_mentions mention
+          INNER JOIN conversation_messages cm ON cm.id = mention."messageId"
+          INNER JOIN conversations c ON c.id = cm."conversationId"
+            AND c."type" = 'PROPOSAL_REVIEW_COMMENTS'
+            AND c."eventId" = ${event.id}
+          INNER JOIN proposals p ON p.id = c."proposalId"
+            AND p."isDraft" IS FALSE
+            AND p."archivedAt" IS NULL
+          LEFT JOIN conversation_participants cp ON cp."conversationId" = c.id AND cp."userId" = ${userId}
+          WHERE mention."userId" = ${userId}
+            AND (cp."lastSeenAt" IS NULL OR mention."createdAt" > cp."lastSeenAt")
+        ) AS "exists"
+      `,
+    );
+    return rows[0].exists;
   }
 
   private async hasNewMessages(): Promise<boolean> {

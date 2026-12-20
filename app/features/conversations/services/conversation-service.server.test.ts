@@ -7,9 +7,11 @@ import { teamFactory } from 'tests/factories/team.ts';
 import { userFactory } from 'tests/factories/users.ts';
 import { getAuthorizedEvent, getAuthorizedTeam } from '~/shared/authorization/authorization.server.ts';
 import type { AuthorizedEvent } from '~/shared/authorization/types.ts';
+import { sendEmail } from '~/shared/emails/send-email.job.ts';
 import { ForbiddenOperationError, ProposalNotFoundError } from '~/shared/errors.server.ts';
+import { formatMention } from '~/shared/mentions/mentions.ts';
 import { db } from '../../../../prisma/db.server.ts';
-import type { Event, Team, User } from '../../../../prisma/generated/client.ts';
+import type { Event, Proposal, Team, User } from '../../../../prisma/generated/client.ts';
 import { ConversationParticipantRole, ConversationType } from '../../../../prisma/generated/client.ts';
 import { ConversationService } from './conversation-service.server.ts';
 
@@ -1113,6 +1115,243 @@ describe('ConversationService', () => {
 
         expect(messages.length).toBe(1);
         expect(messages[0].content).toBe('Internal note');
+      });
+    });
+  });
+
+  describe('mentions in review comments', () => {
+    let reviewer: User;
+    let stranger: User;
+    let proposal: Proposal;
+
+    beforeEach(async () => {
+      reviewer = await userFactory({ attributes: { name: 'Peter Parker', locale: 'fr' } });
+      stranger = await userFactory({ attributes: { name: 'Lex Luthor' } });
+      team = await teamFactory({ owners: [owner], members: [member], reviewers: [reviewer] });
+      event = await eventFactory({ team });
+      proposal = await proposalFactory({ event, talk: await talkFactory({ speakers: [speaker] }) });
+    });
+
+    const mention = (user: User, name = user.name) => formatMention({ userId: user.id, name });
+
+    const getStoredMessages = () =>
+      db.conversationMessage.findMany({ include: { mentions: true }, orderBy: { createdAt: 'asc' } });
+
+    const getEmailRecipients = () => vi.mocked(sendEmail.trigger).mock.calls.flatMap(([payload]) => payload?.to ?? []);
+
+    describe('#saveMessage', () => {
+      it('stores the mentions of team members of any role and adds them as participants', async () => {
+        const service = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+
+        await service.saveMessage({ message: `${mention(member)} ${mention(reviewer, 'Old name')} hello` });
+
+        const [message] = await getStoredMessages();
+        expect(message.content).toBe(`${mention(member)} ${mention(reviewer)} hello`);
+        expect(message.mentions.map(({ userId }) => userId).toSorted()).toEqual([member.id, reviewer.id].toSorted());
+
+        const participants = await db.conversationParticipant.findMany({ where: { userId: { not: owner.id } } });
+        expect(participants.map(({ userId }) => userId).toSorted()).toEqual([member.id, reviewer.id].toSorted());
+        expect(participants.every(({ role, lastSeenAt }) => role === 'ORGANIZER' && lastSeenAt === null)).toBe(true);
+      });
+
+      it('sends one email to each mentioned user in their language', async () => {
+        const service = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+
+        await service.saveMessage({ message: `${mention(member)} ${mention(reviewer)} ${mention(reviewer)}` });
+
+        expect(getEmailRecipients().toSorted()).toEqual([member.email, reviewer.email].toSorted());
+        expect(sendEmail.trigger).toHaveBeenCalledWith(
+          expect.objectContaining({
+            template: 'organizers-comment-mention',
+            to: [reviewer.email],
+            locale: 'fr',
+            data: expect.objectContaining({
+              author: { name: owner.name },
+              proposal: expect.objectContaining({ title: proposal.title, speakers: [{ name: speaker.name }] }),
+            }),
+          }),
+        );
+      });
+
+      it('does not reveal the speakers in the email when they are hidden for the event', async () => {
+        const hiddenEvent = await eventFactory({ team, attributes: { displayProposalsSpeakers: false } });
+        const talk = await talkFactory({ speakers: [speaker] });
+        const hiddenProposal = await proposalFactory({ event: hiddenEvent, talk });
+        const service = ConversationService.forReviewComments(await authorizeOwner(hiddenEvent), hiddenProposal.id);
+
+        await service.saveMessage({ message: mention(member) });
+
+        const [[payload]] = vi.mocked(sendEmail.trigger).mock.calls;
+        expect(payload?.data.proposal.speakers).toEqual([]);
+      });
+
+      it('turns the mentions of users outside the team and of the sender into plain text', async () => {
+        const service = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+
+        await service.saveMessage({ message: `${mention(stranger)} ${mention(speaker)} ${mention(owner)}` });
+
+        const [message] = await getStoredMessages();
+        expect(message.content).toBe('@Lex Luthor @Clark Kent @Bruce Wayne');
+        expect(message.mentions).toEqual([]);
+        expect(sendEmail.trigger).not.toHaveBeenCalled();
+      });
+
+      it('only notifies the new mentions when a message is edited', async () => {
+        const service = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+        await service.saveMessage({ message: `${mention(member)} hello` });
+        const [{ id }] = await getStoredMessages();
+        vi.mocked(sendEmail.trigger).mockClear();
+
+        await service.saveMessage({ id, message: `${mention(member)} and ${mention(reviewer)} hello` });
+
+        expect(getEmailRecipients()).toEqual([reviewer.email]);
+
+        await service.saveMessage({ id, message: `${mention(member)} and ${mention(reviewer)} hello again` });
+
+        expect(getEmailRecipients()).toEqual([reviewer.email]);
+      });
+
+      it('removes the mentions deleted from an edited message', async () => {
+        const service = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+        await service.saveMessage({ message: `${mention(member)} ${mention(reviewer)}` });
+        const [{ id }] = await getStoredMessages();
+
+        await service.saveMessage({ id, message: mention(reviewer) });
+
+        const [message] = await getStoredMessages();
+        expect(message.mentions.map(({ userId }) => userId)).toEqual([reviewer.id]);
+      });
+
+      it('keeps the mentions of the editor and of former members when a message is edited', async () => {
+        await ConversationService.forReviewComments(await authorizeMember(), proposal.id).saveMessage({
+          message: `${mention(owner)} ${mention(reviewer)}`,
+        });
+        const [{ id }] = await getStoredMessages();
+        await db.teamMember.deleteMany({ where: { memberId: reviewer.id } });
+        vi.mocked(sendEmail.trigger).mockClear();
+
+        await ConversationService.forReviewComments(await authorizeOwner(), proposal.id).saveMessage({
+          id,
+          message: `${mention(owner)} ${mention(reviewer)} edited`,
+        });
+
+        const [message] = await getStoredMessages();
+        expect(message.content).toBe(`${mention(owner)} ${mention(reviewer)} edited`);
+        expect(message.mentions.length).toBe(2);
+        expect(sendEmail.trigger).not.toHaveBeenCalled();
+      });
+
+      it('does not store nor notify mentions when the message cannot be edited by the user', async () => {
+        await ConversationService.forReviewComments(await authorizeOwner(), proposal.id).saveMessage({
+          message: 'Hello',
+        });
+        const [{ id }] = await getStoredMessages();
+
+        await ConversationService.forReviewComments(await authorizeMember(), proposal.id).saveMessage({
+          id,
+          message: mention(reviewer),
+        });
+
+        const [message] = await getStoredMessages();
+        expect(message.content).toBe('Hello');
+        expect(message.mentions).toEqual([]);
+        expect(sendEmail.trigger).not.toHaveBeenCalled();
+      });
+
+      it('does not edit a message of another conversation', async () => {
+        const speakerConversation = await conversationFactory({
+          event,
+          proposalId: proposal.id,
+          type: 'PROPOSAL_SPEAKER_CONVERSATION',
+        });
+        const { id } = await conversationMessageFactory({
+          conversation: speakerConversation,
+          sender: owner,
+          attributes: { content: 'To speakers' },
+        });
+
+        await ConversationService.forReviewComments(await authorizeOwner(), proposal.id).saveMessage({
+          id,
+          message: mention(reviewer),
+        });
+
+        const message = await db.conversationMessage.findUnique({ where: { id }, include: { mentions: true } });
+        expect(message?.content).toBe('To speakers');
+        expect(message?.mentions).toEqual([]);
+        expect(sendEmail.trigger).not.toHaveBeenCalled();
+      });
+
+      it('ignores mentions in the conversation with speakers', async () => {
+        await ConversationService.forOrganizer(await authorizeOwner(), proposal.id).saveMessage({
+          message: mention(member),
+        });
+
+        const [message] = await getStoredMessages();
+        expect(message.content).toBe(mention(member));
+        expect(message.mentions).toEqual([]);
+        expect(sendEmail.trigger).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('#getConversation', () => {
+      it('returns the mentions and flags the unseen mention once', async () => {
+        const ownerService = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+        const memberService = ConversationService.forReviewComments(await authorizeMember(), proposal.id);
+        await ownerService.saveMessage({ message: mention(member) });
+
+        vi.setSystemTime(new Date('2023-01-02'));
+        const [unseen] = await memberService.getConversation();
+        expect(unseen.mentions).toEqual([{ userId: member.id, name: member.name }]);
+        expect(unseen.isNewMention).toBe(true);
+
+        const [seen] = await memberService.getConversation();
+        expect(seen.mentions).toEqual([{ userId: member.id, name: member.name }]);
+        expect(seen.isNewMention).toBe(false);
+      });
+
+      it('flags a mention added to a message already seen', async () => {
+        const ownerService = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+        const memberService = ConversationService.forReviewComments(await authorizeMember(), proposal.id);
+        await ownerService.saveMessage({ message: 'Hello' });
+        vi.setSystemTime(new Date('2023-01-02'));
+        const [{ id }] = await memberService.getConversation();
+
+        vi.setSystemTime(new Date('2023-01-03'));
+        await ownerService.saveMessage({ id, message: mention(member) });
+
+        const [message] = await memberService.getConversation();
+        expect(message.isNew).toBe(false);
+        expect(message.isNewMention).toBe(true);
+      });
+
+      it('does not flag the mentions of other users', async () => {
+        await ConversationService.forReviewComments(await authorizeOwner(), proposal.id).saveMessage({
+          message: mention(reviewer),
+        });
+
+        const service = ConversationService.forReviewComments(await authorizeMember(), proposal.id);
+        const [message] = await service.getConversation();
+
+        expect(message.isNewMention).toBe(false);
+      });
+    });
+
+    describe('#getMentionableMembers', () => {
+      it('returns the other team members with their role', async () => {
+        const service = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+
+        const members = await service.getMentionableMembers();
+
+        expect(members.toSorted((a, b) => a.role.localeCompare(b.role))).toEqual([
+          { userId: member.id, name: member.name, picture: member.picture, role: 'MEMBER' },
+          { userId: reviewer.id, name: reviewer.name, picture: reviewer.picture, role: 'REVIEWER' },
+        ]);
+      });
+
+      it('returns no members for the conversation with speakers', async () => {
+        const service = ConversationService.forOrganizer(await authorizeOwner(), proposal.id);
+
+        expect(await service.getMentionableMembers()).toEqual([]);
       });
     });
   });

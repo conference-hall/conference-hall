@@ -11,24 +11,27 @@ import { talkFactory } from 'tests/factories/talks.ts';
 import { teamFactory } from 'tests/factories/team.ts';
 import { userFactory } from 'tests/factories/users.ts';
 import { flags } from '~/shared/feature-flags/flags.server.ts';
+import { formatMention } from '~/shared/mentions/mentions.ts';
 import type { Event, Team, User } from '../../../prisma/generated/client.ts';
 import { MessageBlockComponent } from '../../common/message-block.component.ts';
 import { expect, test } from '../../fixtures.ts';
 import { userLoggedFactory } from '../../helpers.ts';
 import { ProposalPage } from './proposal.page.ts';
+import { ProposalsListPage } from './proposals-list.page.ts';
 
 test.describe('As owner', () => {
   let user: User;
   let team: Team;
   let event: Event;
   let event2: Event;
+  let reviewer: User;
   let speaker1: User;
   let proposal: ProposalFactory;
   let proposal2: ProposalFactory;
 
   test.beforeEach(async ({ context }) => {
     user = await userLoggedFactory(context, { traits: ['clark-kent'] });
-    const reviewer = await userFactory({ traits: ['bruce-wayne'] });
+    reviewer = await userFactory({ traits: ['bruce-wayne'] });
     team = await teamFactory({ owners: [user], reviewers: [reviewer] });
 
     event = await eventFactory({ team, traits: ['conference-cfp-open', 'withSurveyConfig'] });
@@ -110,6 +113,69 @@ test.describe('As owner', () => {
       traits: ['accepted'],
       talk: await talkFactory({ attributes: { title: 'Talk 3' }, speakers: [speaker1, speaker2] }),
     });
+  });
+
+  test('mentions a team member in a comment', async ({ page }) => {
+    const proposalPage = new ProposalPage(page);
+    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+
+    await proposalPage.commentInput.pressSequentially('Hello @Bru');
+    await expect(proposalPage.mentionSuggestions).toBeVisible();
+    await expect(proposalPage.mentionOptions).toHaveCount(1);
+    await expect(proposalPage.mentionOptions.first()).toContainText('Bruce Wayne');
+    await expect(proposalPage.mentionOptions.first()).toContainText('Reviewer');
+
+    await page.keyboard.press('Enter');
+    await expect(proposalPage.mentionSuggestions).toBeHidden();
+    await proposalPage.commentInput.pressSequentially('what do you think?');
+    await proposalPage.commentButton.click();
+
+    await expect(proposalPage.comments).toHaveCount(2);
+    const newComment = proposalPage.comments.nth(1);
+    await expect(newComment).toContainText('Hello @Bruce Wayne what do you think?');
+    await expect(newComment).not.toContainText('@[Bruce Wayne]');
+  });
+
+  test('shows the comments mentioning the organizer until the proposal is opened', async ({ page }) => {
+    const mentionedProposal = await proposalFactory({
+      event,
+      talk: await talkFactory({ attributes: { title: 'Talk mentioned' }, speakers: [speaker1] }),
+    });
+    const conversation = await conversationFactory({
+      event,
+      proposalId: mentionedProposal.id,
+      type: 'PROPOSAL_REVIEW_COMMENTS',
+    });
+    await conversationMessageFactory({
+      conversation,
+      sender: reviewer,
+      mentions: [user],
+      attributes: { content: `${formatMention({ userId: user.id, name: user.name })} can you review this talk?` },
+    });
+
+    const proposalsPage = new ProposalsListPage(page);
+    await proposalsPage.goto(team.slug, event.slug);
+    await expect(proposalsPage.mentionedIndicator).toHaveCount(1);
+    await expect(
+      proposalsPage.proposals.filter({ hasText: 'Talk mentioned' }).getByText('You were mentioned'),
+    ).toBeAttached();
+
+    await proposalsPage.mentionsLink.click();
+    await expect(page).toHaveURL(/messages=mentions/);
+    await expect(proposalsPage.proposals).toHaveCount(1);
+    await expect(proposalsPage.proposal('Talk mentioned')).toBeVisible();
+
+    await proposalsPage.clickOnProposal('Talk mentioned');
+    const proposalPage = new ProposalPage(page);
+    await proposalPage.waitFor('Talk mentioned');
+    await expect(proposalPage.mentionedButton).toBeVisible();
+    await expect(proposalPage.comments).toHaveCount(1);
+    await expect(proposalPage.comments.first()).toContainText('Mentioned you');
+    await expect(proposalPage.comments.first()).toContainText(`@${user.name} can you review this talk?`);
+
+    await proposalsPage.goto(team.slug, event.slug);
+    await expect(proposalsPage.mentionedIndicator).toHaveCount(0);
+    await expect(proposalsPage.mentionsLink).toBeHidden();
   });
 
   test('reviews the proposal with a keyboard shortcut', async ({ page }) => {

@@ -1,6 +1,11 @@
 import type { AuthorizedEvent } from '~/shared/authorization/types.ts';
+import { sendEmail } from '~/shared/emails/send-email.job.ts';
+import CommentMentionEmail from '~/shared/emails/templates/organizers/comment-mention.email.tsx';
 import { ForbiddenOperationError, ProposalNotFoundError } from '~/shared/errors.server.ts';
+import { getMentionedUserIds, normalizeMentions, toMentionName } from '~/shared/mentions/mentions.ts';
+import type { MentionableMember } from '~/shared/types/conversation.types.ts';
 import type { EmojiReaction } from '~/shared/types/emojis.types.ts';
+import type { DbTransaction } from '../../../../prisma/db.server.ts';
 import { db } from '../../../../prisma/db.server.ts';
 import type { ConversationType, ConversationReaction, User } from '../../../../prisma/generated/client.ts';
 import type {
@@ -25,6 +30,7 @@ type ConversationPolicy = {
   accessStrategy: AccessStrategy;
   availabilityGated: boolean; // whether the speakers-conversation toggle gates this context
   canManageConversations: boolean;
+  mentionsTeamId: string | null; // team whose members can be mentioned, null when mentions are not supported
 };
 
 export class ConversationService {
@@ -45,6 +51,7 @@ export class ConversationService {
       accessStrategy: 'SPEAKER_OWNS_PROPOSAL',
       availabilityGated: true,
       canManageConversations: false,
+      mentionsTeamId: null,
     });
   }
 
@@ -59,6 +66,7 @@ export class ConversationService {
       accessStrategy: 'PROPOSAL_IN_EVENT',
       availabilityGated: true,
       canManageConversations: authorizedEvent.permissions.canManageConversations,
+      mentionsTeamId: null,
     });
   }
 
@@ -73,6 +81,7 @@ export class ConversationService {
       accessStrategy: 'PROPOSAL_IN_EVENT',
       availabilityGated: false,
       canManageConversations: authorizedEvent.permissions.canManageConversations,
+      mentionsTeamId: authorizedEvent.teamId,
     });
   }
 
@@ -82,7 +91,7 @@ export class ConversationService {
 
     const { userId, role, type, proposalId, canManageConversations } = this.policy;
 
-    await db.$transaction(async (tx) => {
+    const newMentions = await db.$transaction(async (tx) => {
       // Create conversation if it doesn't exist
       let conversation = await tx.conversation.findFirst({ where: { eventId, type, proposalId } });
 
@@ -99,17 +108,48 @@ export class ConversationService {
 
       if (id) {
         // Update message
-        await tx.conversationMessage.updateMany({
-          data: { content: message },
-          where: { id, senderId: canManageConversations ? undefined : userId },
+        const current = await tx.conversationMessage.findFirst({
+          where: { id, conversationId: conversation.id, senderId: canManageConversations ? undefined : userId },
+          include: { mentions: { select: { userId: true } } },
         });
-      } else {
-        // Create message
-        await tx.conversationMessage.create({
-          data: { conversationId: conversation.id, senderId: userId, content: message, type: 'TEXT' },
-        });
+        if (!current) return null;
+
+        const alreadyMentioned = current.mentions.map((mention) => mention.userId);
+        const { content, mentioned } = await this.resolveMentions(tx, message, current.senderId, alreadyMentioned);
+        await tx.conversationMessage.update({ data: { content }, where: { id } });
+        return { content, userIds: await this.saveMentions(tx, conversation.id, id, mentioned) };
       }
+
+      // Create message
+      const { content, mentioned } = await this.resolveMentions(tx, message, userId);
+      const created = await tx.conversationMessage.create({
+        data: { conversationId: conversation.id, senderId: userId, content, type: 'TEXT' },
+      });
+      return { content, userIds: await this.saveMentions(tx, conversation.id, created.id, mentioned) };
     });
+
+    if (newMentions && newMentions.userIds.length > 0) {
+      await this.notifyMentionedUsers(newMentions.userIds, newMentions.content);
+    }
+  }
+
+  // Team members that the current user can mention, whatever their role.
+  async getMentionableMembers(): Promise<Array<MentionableMember>> {
+    const { mentionsTeamId, userId } = this.policy;
+    if (!mentionsTeamId) return [];
+
+    const members = await db.teamMember.findMany({
+      where: { teamId: mentionsTeamId, memberId: { not: userId }, member: { deletedAt: null } },
+      select: { role: true, member: { select: { id: true, name: true, picture: true } } },
+      orderBy: { member: { name: 'asc' } },
+    });
+
+    return members.map(({ role, member }) => ({
+      userId: member.id,
+      name: toMentionName(member.name),
+      picture: member.picture,
+      role,
+    }));
   }
 
   async reactMessage({ id, code }: ConversationMessageReactData) {
@@ -152,7 +192,10 @@ export class ConversationService {
       where: { type, proposalId, event: { id: eventId } },
       include: {
         participants: { include: { user: true } },
-        messages: { include: { reactions: true }, orderBy: { createdAt: 'asc' } },
+        messages: {
+          include: { reactions: true, mentions: { include: { user: { select: { name: true } } } } },
+          orderBy: { createdAt: 'asc' },
+        },
       },
     });
 
@@ -175,6 +218,10 @@ export class ConversationService {
       conversation?.messages.map((message) => {
         const participant = conversation.participants.find((p) => p.userId === message.senderId);
         const isNew = !previousLastSeenAt || message.createdAt > previousLastSeenAt;
+        // A mention has its own date: editing a message the user has already seen can add one.
+        const isNewMention = message.mentions.some(
+          (mention) => mention.userId === userId && (!previousLastSeenAt || mention.createdAt > previousLastSeenAt),
+        );
         return {
           id: message.id,
           sender: {
@@ -187,6 +234,8 @@ export class ConversationService {
           reactions: this.mapReactions(message.reactions, users, userId),
           sentAt: message.createdAt,
           isNew: isNew && message.senderId !== userId,
+          mentions: message.mentions.map(({ userId, user }) => ({ userId, name: toMentionName(user.name) })),
+          isNewMention,
         };
       }) || []
     );
@@ -217,6 +266,103 @@ export class ConversationService {
     if (this.policy.availabilityGated && !speakersConversationEnabled) {
       throw new ForbiddenOperationError();
     }
+  }
+
+  // Keeps the mentions of team members and of users already mentioned in the message, who may have left the team
+  // since. The sender is never mentioned, and neither is an editor adding their own name. Others become plain text.
+  private async resolveMentions(
+    tx: DbTransaction,
+    message: string,
+    senderId: string | null,
+    alreadyMentioned: Array<string> = [],
+  ) {
+    const { mentionsTeamId, userId } = this.policy;
+    if (!mentionsTeamId) return { content: message, mentioned: [] };
+
+    const requested = getMentionedUserIds(message).filter(
+      (id) => id !== senderId && (id !== userId || alreadyMentioned.includes(id)),
+    );
+    const users = await tx.user.findMany({
+      where: {
+        id: { in: requested },
+        OR: [{ id: { in: alreadyMentioned } }, { deletedAt: null, teams: { some: { teamId: mentionsTeamId } } }],
+      },
+      select: { id: true, name: true },
+    });
+
+    return {
+      content: normalizeMentions(
+        message,
+        users.map(({ id, name }) => ({ userId: id, name })),
+      ),
+      mentioned: users.map(({ id }) => id),
+    };
+  }
+
+  // Aligns the stored mentions of a message with the given users and returns the newly mentioned ones. Only rows that
+  // are really inserted are returned, so concurrent saves cannot notify the same user twice.
+  private async saveMentions(tx: DbTransaction, conversationId: string, messageId: string, userIds: Array<string>) {
+    const { mentionsTeamId, role } = this.policy;
+    if (!mentionsTeamId) return [];
+
+    await tx.conversationMention.deleteMany({ where: { messageId, userId: { notIn: userIds } } });
+    if (userIds.length === 0) return [];
+
+    const created = await tx.conversationMention.createManyAndReturn({
+      data: userIds.map((userId) => ({ messageId, userId })),
+      select: { userId: true },
+      skipDuplicates: true,
+    });
+
+    // Mentioned users join the conversation, so they also see its unread messages.
+    await tx.conversationParticipant.createMany({
+      data: created.map(({ userId }) => ({ conversationId, userId, role })),
+      skipDuplicates: true,
+    });
+
+    return created.map(({ userId }) => userId);
+  }
+
+  private async notifyMentionedUsers(userIds: Array<string>, comment: string) {
+    const { userId, proposalId } = this.policy;
+
+    const [author, users, proposal] = await Promise.all([
+      db.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } }),
+      db.user.findMany({ where: { id: { in: userIds } }, select: { email: true, locale: true } }),
+      db.proposal.findUniqueOrThrow({
+        where: { id: proposalId },
+        select: {
+          id: true,
+          routeId: true,
+          title: true,
+          speakers: { select: { name: true }, orderBy: { name: 'asc' } },
+          event: {
+            select: {
+              slug: true,
+              name: true,
+              logo: true,
+              displayProposalsSpeakers: true,
+              team: { select: { slug: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const { displayProposalsSpeakers, ...event } = proposal.event;
+    const { id, routeId, title } = proposal;
+    const speakers = displayProposalsSpeakers ? proposal.speakers : [];
+
+    await Promise.all(
+      users.map(({ email, locale }) =>
+        sendEmail.trigger(
+          CommentMentionEmail.buildPayload(
+            { event, proposal: { id, routeId, title, speakers }, author, comment, recipient: { email } },
+            locale,
+          ),
+        ),
+      ),
+    );
   }
 
   private mapReactions(
