@@ -26,7 +26,7 @@ type Props = {
   }>;
 };
 
-export function EventsDropdown({ teams = [] }: Props) {
+export function EventsDropdown({ teams }: Props) {
   const { t } = useTranslation();
   const { team, event } = useParams();
 

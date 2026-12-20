@@ -92,7 +92,7 @@ interface DonutChartProps extends React.ComponentProps<'div'> {
 }
 
 export const DonutChart = ({
-  data = [],
+  data,
   value,
   category,
   colors = AvailableChartColors,
