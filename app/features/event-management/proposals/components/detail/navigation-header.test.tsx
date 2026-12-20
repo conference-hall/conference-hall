@@ -1,3 +1,4 @@
+import { Tab, TabGroup, TabList } from '@headlessui/react';
 import { useRef } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { createRoutesStub } from 'react-router';
@@ -21,6 +22,7 @@ describe('NavigationHeader', () => {
     activity: [Array<Message>, Array<Message>] = [[], []],
     onSelectDiscussionTab: (tab: DiscussionTab) => void = vi.fn(),
     speakersConversationEnabled = true,
+    { next, previous }: { next?: string; previous?: string } = { next: 'p3', previous: 'p1' },
   ) => {
     const activityPromise = Promise.resolve(activity);
 
@@ -35,13 +37,19 @@ describe('NavigationHeader', () => {
               current={2}
               total={3}
               reviewed={1}
-              next="p3"
-              previous="p1"
+              next={next}
+              previous={previous}
               pageRef={pageRef}
               activityPromise={activityPromise}
               speakersConversationEnabled={speakersConversationEnabled}
               onSelectDiscussionTab={onSelectDiscussionTab}
             />
+            <TabGroup>
+              <TabList>
+                <Tab>First tab</Tab>
+                <Tab>Second tab</Tab>
+              </TabList>
+            </TabGroup>
           </main>
           <button type="button">Outside</button>
         </I18nextProvider>
@@ -69,6 +77,62 @@ describe('NavigationHeader', () => {
     await userEvent.keyboard('p');
 
     await expect.element(page.getByRole('heading', { name: 'Previous proposal' })).toBeInTheDocument();
+  });
+
+  it('goes to the next proposal with the right arrow', async () => {
+    await renderComponent();
+
+    await userEvent.keyboard('{ArrowRight}');
+
+    await expect.element(page.getByRole('heading', { name: 'Next proposal' })).toBeInTheDocument();
+  });
+
+  it('goes to the previous proposal with the left arrow', async () => {
+    await renderComponent();
+
+    await userEvent.keyboard('{ArrowLeft}');
+
+    await expect.element(page.getByRole('heading', { name: 'Previous proposal' })).toBeInTheDocument();
+  });
+
+  it('stays on the proposal with the arrows when there is no next or previous proposal', async () => {
+    await renderComponent([[], []], vi.fn(), true, {});
+
+    await userEvent.keyboard('{ArrowRight}{ArrowLeft}');
+
+    await expect.element(page.getByText('2/3')).toBeInTheDocument();
+  });
+
+  it('ignores the arrows with a modifier key', async () => {
+    await renderComponent();
+
+    await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}{Shift>}{ArrowRight}{/Shift}');
+
+    await expect.element(page.getByText('2/3')).toBeInTheDocument();
+  });
+
+  it('lets the focused tab handle the arrows', async () => {
+    await renderComponent();
+    (page.getByRole('tab', { name: 'First tab' }).element() as HTMLElement).focus();
+
+    await userEvent.keyboard('{ArrowRight}');
+
+    await expect.element(page.getByRole('tab', { name: 'Second tab' })).toHaveFocus();
+    await expect.element(page.getByText('2/3')).toBeInTheDocument();
+  });
+
+  it('moves only once while a navigation key is held down', async () => {
+    await renderComponent();
+
+    const keydown = (repeat: boolean) =>
+      new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', repeat, bubbles: true, cancelable: true });
+    const press = keydown(false);
+    const autoRepeat = keydown(true);
+    document.body.dispatchEvent(press);
+    document.body.dispatchEvent(autoRepeat);
+
+    expect(press.defaultPrevented).toBe(true);
+    expect(autoRepeat.defaultPrevented).toBe(false);
   });
 
   it('lets keys through when the focus is outside the page', async () => {
