@@ -10,7 +10,7 @@ const TRACKS = [
 ];
 
 describe('TracksModal component', () => {
-  const renderComponent = (options: { error?: string } = {}) => {
+  const renderComponent = async (options: { error?: string } = {}) => {
     const onClose = vi.fn();
     const onSubmit = vi.fn();
 
@@ -29,12 +29,12 @@ describe('TracksModal component', () => {
       },
     ]);
 
-    page.render(<RouteStub />);
+    await page.render(<RouteStub />);
     return { onClose, onSubmit };
   };
 
   it('submits the edited list with ids for existing tracks and none for new ones', async () => {
-    const { onSubmit } = renderComponent();
+    const { onSubmit } = await renderComponent();
 
     await userEvent.fill(page.getByLabelText('Track 1'), 'Room 1 renamed');
     await userEvent.click(page.getByRole('button', { name: 'Remove track: Room 2' }));
@@ -53,7 +53,7 @@ describe('TracksModal component', () => {
   });
 
   it('adds two tracks with the same name as two rows edited separately', async () => {
-    const { onSubmit } = renderComponent();
+    const { onSubmit } = await renderComponent();
 
     await userEvent.fill(page.getByLabelText('New track'), 'Room 3');
     await userEvent.click(page.getByRole('button', { name: 'Add track' }));
@@ -79,7 +79,7 @@ describe('TracksModal component', () => {
   });
 
   it('stays open and shows the error when saving a list emptied of its last row', async () => {
-    const { onClose, onSubmit } = renderComponent({ error: 'The schedule must keep at least one track.' });
+    const { onClose, onSubmit } = await renderComponent({ error: 'The schedule must keep at least one track.' });
 
     await userEvent.click(page.getByRole('button', { name: 'Remove track: Room 1' }));
     await userEvent.click(page.getByRole('button', { name: 'Remove track: Room 2' }));
@@ -93,7 +93,7 @@ describe('TracksModal component', () => {
   });
 
   it('closes without submitting on close', async () => {
-    const { onClose, onSubmit } = renderComponent();
+    const { onClose, onSubmit } = await renderComponent();
 
     await userEvent.click(page.getByRole('button', { name: 'Close' }).first());
 

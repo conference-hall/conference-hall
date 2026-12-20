@@ -111,7 +111,7 @@ const REPORT: AutofillReport = {
 };
 
 describe('AutofillPanel component', () => {
-  const renderPanel = (options: { payload?: AutofillPayload; report?: AutofillReport } = {}) => {
+  const renderPanel = async (options: { payload?: AutofillPayload; report?: AutofillReport } = {}) => {
     const onClose = vi.fn();
     const onSubmit = vi.fn();
 
@@ -145,12 +145,12 @@ describe('AutofillPanel component', () => {
       },
     ]);
 
-    page.render(<RouteStub />);
+    await page.render(<RouteStub />);
     return { onClose, onSubmit };
   };
 
   it('opens with every day, every track and the accepted proposals selected', async () => {
-    renderPanel();
+    await renderPanel();
 
     await expect.element(page.getByRole('button', { name: 'Oct 5, 2024' })).toHaveAttribute('aria-pressed', 'true');
     await expect.element(page.getByRole('button', { name: 'Oct 6, 2024' })).toHaveAttribute('aria-pressed', 'true');
@@ -160,7 +160,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('shows the counts of proposals behind each state', async () => {
-    renderPanel();
+    await renderPanel();
 
     await expect.element(page.getByRole('radio', { name: 'All (5)' })).toBeVisible();
     await expect.element(page.getByRole('radio', { name: 'Accepted (4)' })).toBeVisible();
@@ -168,7 +168,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('shows the summary of what the autofill would write', async () => {
-    renderPanel();
+    await renderPanel();
 
     await expect.element(page.getByText('Summary')).toBeVisible();
     await expect.element(page.getByText('4 sessions will be filled')).toBeVisible();
@@ -177,7 +177,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('recomputes the summary when a day is unchecked', async () => {
-    renderPanel();
+    await renderPanel();
 
     await userEvent.click(page.getByRole('button', { name: 'Oct 6, 2024' }));
 
@@ -185,7 +185,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('recomputes the summary when the proposal state changes', async () => {
-    renderPanel();
+    await renderPanel();
 
     await userEvent.click(page.getByRole('radio', { name: 'Confirmed (1)' }));
 
@@ -194,7 +194,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('gives a zero summary and disables the submit when no day is selected', async () => {
-    renderPanel();
+    await renderPanel();
 
     await userEvent.click(page.getByRole('button', { name: 'Oct 5, 2024' }));
     await userEvent.click(page.getByRole('button', { name: 'Oct 6, 2024' }));
@@ -204,7 +204,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('shows the summary as a warning only when nothing would be filled', async () => {
-    renderPanel();
+    await renderPanel();
 
     await expect.element(page.getByText('Summary')).toBeVisible();
     const summary = page.getByText('Summary').element().closest('div.rounded-md');
@@ -217,7 +217,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('lowers the number of sessions to fill without the reset', async () => {
-    renderPanel();
+    await renderPanel();
 
     await expect.element(page.getByText('4 sessions will be filled')).toBeVisible();
 
@@ -227,7 +227,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('warns with the number of sessions the reset would clear', async () => {
-    renderPanel();
+    await renderPanel();
 
     await expect.element(page.getByText('1 filled session will be cleared')).toBeVisible();
 
@@ -237,7 +237,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('unselects a track and selects it back', async () => {
-    renderPanel();
+    await renderPanel();
 
     await userEvent.click(page.getByRole('button', { name: 'Room 2' }));
     await expect.element(page.getByRole('button', { name: 'Room 2' })).toHaveAttribute('aria-pressed', 'false');
@@ -247,7 +247,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('submits the scope shown on screen', async () => {
-    const { onSubmit } = renderPanel();
+    const { onSubmit } = await renderPanel();
 
     await userEvent.click(page.getByRole('button', { name: 'Oct 6, 2024' }));
     await userEvent.click(page.getByRole('button', { name: 'Room 2' }));
@@ -268,7 +268,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('switches to the autofill result once executed, with the reasons grouped', async () => {
-    renderPanel();
+    await renderPanel();
 
     await userEvent.click(page.getByRole('button', { name: 'Fill the sessions' }));
 
@@ -283,7 +283,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('brings the summary back when a filter is touched after the execution', async () => {
-    renderPanel();
+    await renderPanel();
 
     await userEvent.click(page.getByRole('button', { name: 'Fill the sessions' }));
     await expect.element(page.getByText('Autofill result')).toBeVisible();
@@ -302,7 +302,7 @@ describe('AutofillPanel component', () => {
       sessionsToClear: [],
       sessionsLocked: 0,
     };
-    renderPanel({ report });
+    await renderPanel({ report });
 
     await userEvent.click(page.getByRole('button', { name: 'Fill the sessions' }));
 
@@ -312,7 +312,7 @@ describe('AutofillPanel component', () => {
 
   it('shows how many sessions the reset has cleared', async () => {
     const report: AutofillReport = { ...REPORT, sessionsToClear: ['session-4', 'session-5'] };
-    renderPanel({ report });
+    await renderPanel({ report });
 
     await userEvent.click(page.getByRole('button', { name: 'Fill the sessions' }));
 
@@ -320,7 +320,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('leaves the format duration rule out of the submission once switched off', async () => {
-    const { onSubmit } = renderPanel();
+    const { onSubmit } = await renderPanel();
 
     await userEvent.click(page.getByRole('switch', { name: FORMAT_DURATION_RULE }));
     await userEvent.click(page.getByRole('button', { name: 'Fill the sessions' }));
@@ -333,7 +333,7 @@ describe('AutofillPanel component', () => {
       ...PAYLOAD,
       proposals: PAYLOAD.proposals.map((proposal) => ({ ...proposal, formatDurations: [20] })),
     };
-    renderPanel({ payload });
+    await renderPanel({ payload });
 
     await expect.element(page.getByText('No session will be filled')).toBeVisible();
     await expect.element(page.getByText('4 proposals will not be placed')).toBeVisible();
@@ -354,7 +354,7 @@ describe('AutofillPanel component', () => {
         formatDurations: index === 0 ? [] : index === 1 ? [null] : [60],
       })),
     };
-    renderPanel({ payload });
+    await renderPanel({ payload });
 
     await expect.element(page.getByText('2 proposals without format duration are never blocked')).toBeVisible();
 
@@ -364,7 +364,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('disables the speaker rest select once the rule is switched off, keeping its value', async () => {
-    renderPanel();
+    await renderPanel();
 
     const select = page.getByRole('combobox', { name: 'Speaker rest duration' });
     await expect.element(select).toBeEnabled();
@@ -377,7 +377,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('submits the chosen speaker rest and keeps it when the rule is toggled', async () => {
-    const { onSubmit } = renderPanel();
+    const { onSubmit } = await renderPanel();
 
     await userEvent.selectOptions(page.getByRole('combobox', { name: 'Speaker rest duration' }), '120');
     await userEvent.click(page.getByRole('switch', { name: 'Speaker rest' }));
@@ -388,7 +388,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('invites to create sessions when the schedule has none', async () => {
-    const { onClose } = renderPanel({ payload: { ...PAYLOAD, sessions: [] } });
+    const { onClose } = await renderPanel({ payload: { ...PAYLOAD, sessions: [] } });
 
     await expect.element(page.getByText('No session in the schedule')).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Fill the sessions' })).not.toBeInTheDocument();
@@ -399,7 +399,7 @@ describe('AutofillPanel component', () => {
   });
 
   it('closes without writing on cancel', async () => {
-    const { onClose, onSubmit } = renderPanel();
+    const { onClose, onSubmit } = await renderPanel();
 
     await userEvent.click(page.getByRole('button', { name: 'Cancel' }));
 
