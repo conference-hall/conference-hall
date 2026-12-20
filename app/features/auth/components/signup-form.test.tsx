@@ -80,8 +80,8 @@ describe('SignupForm', () => {
 
   it('calls authClient.signUp.email and onSuccess on successful sign-up', async () => {
     vi.mocked(authClient.signUp.email).mockImplementation(async (_creds, options) => {
-      options?.onRequest?.({} as any);
-      options?.onSuccess?.({} as any);
+      void options?.onRequest?.({} as any);
+      void options?.onSuccess?.({} as any);
     });
 
     await renderComponent();
@@ -100,8 +100,8 @@ describe('SignupForm', () => {
 
   it('displays an error message on sign-up failure', async () => {
     vi.mocked(authClient.signUp.email).mockImplementation(async (_creds, options) => {
-      options?.onRequest?.({} as any);
-      options?.onError?.({ error: { code: 'INVALID_EMAIL' } } as any);
+      void options?.onRequest?.({} as any);
+      void options?.onError?.({ error: { code: 'INVALID_EMAIL' } } as any);
     });
 
     await renderComponent();

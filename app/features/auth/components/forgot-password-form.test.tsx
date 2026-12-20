@@ -57,8 +57,8 @@ describe('ForgotPasswordForm', () => {
 
   it('calls authClient.requestPasswordReset and onSuccess on success', async () => {
     vi.mocked(authClient.requestPasswordReset).mockImplementation(async (_data, options) => {
-      options?.onRequest?.({} as any);
-      options?.onSuccess?.({} as any);
+      void options?.onRequest?.({} as any);
+      void options?.onSuccess?.({} as any);
     });
 
     await renderComponent();
@@ -75,8 +75,8 @@ describe('ForgotPasswordForm', () => {
 
   it('displays an error message on failure', async () => {
     vi.mocked(authClient.requestPasswordReset).mockImplementation(async (_data, options) => {
-      options?.onRequest?.({} as any);
-      options?.onError?.({ error: { code: 'INVALID_EMAIL' } } as any);
+      void options?.onRequest?.({} as any);
+      void options?.onError?.({ error: { code: 'INVALID_EMAIL' } } as any);
     });
 
     await renderComponent();

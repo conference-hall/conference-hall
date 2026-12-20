@@ -62,7 +62,7 @@ function stats(source: string | null) {
       }
     },
   });
-  marked.parse(source);
+  void marked.parse(source);
 
   const rawText = text.trim();
   return {

@@ -74,7 +74,7 @@ function SelectPanelContent({
     setQuery(value);
     if (onSearch) {
       setTyping(true);
-      debouncedSearch(value);
+      void debouncedSearch(value);
     }
   };
 

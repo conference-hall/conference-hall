@@ -69,8 +69,8 @@ describe('SigninForm', () => {
 
   it('calls authClient.signIn.email and onSuccess on successful sign-in', async () => {
     vi.mocked(authClient.signIn.email).mockImplementation(async (_creds, options) => {
-      options?.onRequest?.({} as any);
-      options?.onSuccess?.({} as any);
+      void options?.onRequest?.({} as any);
+      void options?.onSuccess?.({} as any);
     });
 
     await renderComponent();
@@ -88,7 +88,7 @@ describe('SigninForm', () => {
 
   it('calls onEmailNotVerified when email is not verified', async () => {
     vi.mocked(authClient.signIn.email).mockImplementation(async (_creds, options) => {
-      options?.onRequest?.({} as any);
+      void options?.onRequest?.({} as any);
       await options?.onError?.({ error: { code: 'EMAIL_NOT_VERIFIED' } } as any);
     });
 
@@ -103,7 +103,7 @@ describe('SigninForm', () => {
 
   it('displays an error message on sign-in failure', async () => {
     vi.mocked(authClient.signIn.email).mockImplementation(async (_creds, options) => {
-      options?.onRequest?.({} as any);
+      void options?.onRequest?.({} as any);
       await options?.onError?.({ error: { code: 'INVALID_EMAIL_OR_PASSWORD' } } as any);
     });
 
