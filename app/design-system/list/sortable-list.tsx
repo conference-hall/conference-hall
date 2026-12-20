@@ -68,7 +68,7 @@ export function SortableList<T extends SortableItem>({
   }, [grabbed, order]);
 
   const announce = (key: 'grabbed' | 'moved' | 'dropped' | 'cancelled', item: T, position: number) => {
-    const values = { label: getLabel(item), position, total, interpolation: { escapeValue: false } };
+    const values = { label: getLabel(item), position, total };
     const messages = {
       grabbed: () => t('common.sortable.announcements.grabbed', values),
       moved: () => t('common.sortable.announcements.moved', values),
@@ -237,7 +237,7 @@ function SortableRow({
               refs.setReference(element);
             }}
             type="button"
-            aria-label={t('common.sortable.handle-label', { label, interpolation: { escapeValue: false } })}
+            aria-label={t('common.sortable.handle-label', { label })}
             aria-describedby={instructionsId}
             onKeyDown={onKeyDown}
             onFocus={(event) => setFocusVisible(event.currentTarget.matches(':focus-visible'))}

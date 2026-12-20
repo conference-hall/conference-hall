@@ -51,7 +51,6 @@ export function ColorInput({ label, value, onChange, name, nullable = false }: C
           aria-label={t('common.color.button-label', {
             label,
             value: valueLabel,
-            interpolation: { escapeValue: false },
           })}
           title={valueLabel}
           className={cx(

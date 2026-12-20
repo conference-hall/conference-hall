@@ -54,9 +54,8 @@ ProposalDeclinedEmail.buildPayload = (data: TemplateData, locale = 'en'): EmailP
     template: 'organizers-proposal-declined',
     subject: t('organizers.proposal-declined.subject', {
       event: data.event.name,
-      interpolation: { escapeValue: false },
     }),
-    from: t('common.email.from.event', { event: data.event.name, interpolation: { escapeValue: false } }),
+    from: t('common.email.from.event', { event: data.event.name }),
     to: [data.event.emailOrganizer],
     data,
     locale,

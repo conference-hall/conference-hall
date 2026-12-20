@@ -59,7 +59,6 @@ MyEmail.buildPayload = (data: TemplateData): EmailPayload => {
 
 - Use `getEmailI18n(locale)` from `~/shared/i18n/i18n.emails.ts` for `email` namespace
 - Locale defaults: recipient's stored locale → first speaker's locale → `'en'`
-- Use `interpolation: { escapeValue: false }` when translations may contain HTML
 
 ## Email Customization
 

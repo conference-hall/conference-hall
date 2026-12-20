@@ -99,7 +99,6 @@ export function TalkSection({
                 <Subtitle size="xs">
                   {t('common.created-on', {
                     date: formatDatetime(talk.createdAt, { format: 'short', locale }),
-                    interpolation: { escapeValue: false },
                   })}
                 </Subtitle>
               ) : null
@@ -112,7 +111,6 @@ export function TalkSection({
                 <Subtitle size="xs">
                   {t('common.submitted-on', {
                     date: formatDatetime(talk.submittedAt, { format: 'short', locale }),
-                    interpolation: { escapeValue: false },
                   })}
                 </Subtitle>
               ) : null
@@ -125,7 +123,6 @@ export function TalkSection({
                 <Subtitle size="xs">
                   {` - ${t('common.archived-on', {
                     date: formatDatetime(talk.archivedAt, { format: 'short', locale }),
-                    interpolation: { escapeValue: false },
                   })}`}
                 </Subtitle>
               ) : null
