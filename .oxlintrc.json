@@ -13,7 +13,9 @@
     "react-perf",
     "vitest"
   ],
-  "categories": { "correctness": "error" },
+  "categories": {
+    "correctness": "error"
+  },
   "rules": {
     "import/no-cycle": "error",
     "import/no-duplicates": "error",
@@ -22,6 +24,22 @@
     "vitest/valid-describe-callback": "off",
     "prefer-tag-over-role": "off",
     "mouse-events-have-key-events": "off",
-    "no-autofocus": "off"
+    "no-autofocus": "off",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          {
+            "from": "package",
+            "package": "react-router",
+            "name": ["SubmitFunction", "NavigateFunction", "FetcherSubmitFunction"]
+          }
+        ]
+      }
+    ],
+    "typescript/no-base-to-string": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/unbound-method": "off",
+    "typescript/require-array-sort-compare": "off"
   }
 }
