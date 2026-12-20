@@ -1,5 +1,5 @@
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/16/solid';
-import { useHotkey } from '@tanstack/react-hotkeys';
+import { type Hotkey, useHotkeys } from '@tanstack/react-hotkeys';
 import type React from 'react';
 import { Suspense } from 'react';
 import { flushSync } from 'react-dom';
@@ -50,25 +50,22 @@ export function NavigationHeader({
 
   const nextPath = next ? href('/team/:team/:event/proposals/:proposal', { team, event, proposal: next }) : undefined;
 
-  useHotkey(
-    'N',
-    (keyboardEvent) => {
+  const navigationHotkey = (hotkey: Hotkey, pathname: string | undefined) => ({
+    hotkey,
+    callback: (keyboardEvent: KeyboardEvent) => {
       if (isFocusedOutsidePage(pageRef)) return;
       keyboardEvent.preventDefault();
-      navigate({ pathname: nextPath, search: searchParams.toString() });
+      navigate({ pathname, search: searchParams.toString() });
     },
-    { enabled: !!nextPath, preventDefault: false, stopPropagation: false },
-  );
+    options: { enabled: !!pathname, preventDefault: false, stopPropagation: false },
+  });
 
-  useHotkey(
-    'P',
-    (keyboardEvent) => {
-      if (isFocusedOutsidePage(pageRef)) return;
-      keyboardEvent.preventDefault();
-      navigate({ pathname: previousPath, search: searchParams.toString() });
-    },
-    { enabled: !!previousPath, preventDefault: false, stopPropagation: false },
-  );
+  useHotkeys([
+    navigationHotkey('N', nextPath),
+    navigationHotkey('ArrowRight', nextPath),
+    navigationHotkey('P', previousPath),
+    navigationHotkey('ArrowLeft', previousPath),
+  ]);
 
   return (
     <header className="flex items-center justify-between gap-4 pb-4 lg:-mt-4">
