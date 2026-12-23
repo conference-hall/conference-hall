@@ -1,4 +1,5 @@
 import { TalkNotFoundError } from '~/shared/errors.server.ts';
+import { buildInvitationLink } from '~/shared/invitations/invitation-link.server.ts';
 import { isCfpOpen } from '~/shared/models/cfp-state.ts';
 import { getSpeakerProposalStatus } from '~/shared/models/speaker-proposal-status.ts';
 import { resolveStorageUrl } from '~/shared/storage/storage-utils.ts';
@@ -65,7 +66,7 @@ export class SpeakerTalk {
           createdAt: proposal.createdAt,
         }))
         .toSorted((a, b) => (a.createdAt > b.createdAt ? -1 : 1)),
-      invitationLink: talk.invitationLink,
+      invitationLink: buildInvitationLink('talk', talk.invitationCode),
     };
   }
 

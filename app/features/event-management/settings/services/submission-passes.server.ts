@@ -1,13 +1,9 @@
 import type { AuthorizedEvent } from '~/shared/authorization/types.ts';
 import { ForbiddenOperationError } from '~/shared/errors.server.ts';
+import { buildInvitationLink } from '~/shared/invitations/invitation-link.server.ts';
 import { db } from '../../../../../prisma/db.server.ts';
 import type { Event } from '../../../../../prisma/generated/client.ts';
-import { getSharedServerEnv } from '../../../../../servers/environment.server.ts';
 import type { SubmissionPassCreateData } from './submission-passes.schema.server.ts';
-
-const { APP_URL } = getSharedServerEnv();
-
-const linkOf = (code: string) => `${APP_URL}/invite/pass/${code}`;
 
 export class SubmissionPasses {
   private constructor(private event: Event) {}
@@ -28,7 +24,7 @@ export class SubmissionPasses {
     return {
       unused: passes
         .filter((pass) => !pass.user)
-        .map((pass) => ({ id: pass.id, label: pass.label, link: linkOf(pass.code) })),
+        .map((pass) => ({ id: pass.id, label: pass.label, link: buildInvitationLink('pass', pass.code) })),
       used: passes.flatMap(({ id, label, user }) =>
         user
           ? [
@@ -45,7 +41,7 @@ export class SubmissionPasses {
 
   async create(data: SubmissionPassCreateData) {
     const pass = await db.submissionPass.create({ data: { label: data.label, eventId: this.event.id } });
-    return { id: pass.id, label: pass.label, code: pass.code, link: linkOf(pass.code) };
+    return { id: pass.id, label: pass.label, code: pass.code, link: buildInvitationLink('pass', pass.code) };
   }
 
   async delete(passId: string) {

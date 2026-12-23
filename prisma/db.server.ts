@@ -1,20 +1,19 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { logger } from '~/shared/logger/logger.server.ts';
 import { getSharedServerEnv } from '../servers/environment.server.ts';
-import { talkExtension } from './extensions/talk.ts';
-import { teamExtension } from './extensions/team.ts';
 import { PrismaClient } from './generated/client.ts';
 
 const { NODE_ENV, DATABASE_URL } = getSharedServerEnv();
 
-type DbClient = ReturnType<typeof getClient>;
+export type DbTransaction = Omit<
+  PrismaClient,
+  '$extends' | '$transaction' | '$disconnect' | '$connect' | '$on' | '$use'
+>;
 
-export type DbTransaction = Omit<DbClient, '$extends' | '$transaction' | '$disconnect' | '$connect' | '$on' | '$use'>;
-
-let db: DbClient;
+let db: PrismaClient;
 
 declare global {
-  var __db: DbClient | undefined;
+  var __db: PrismaClient | undefined;
 }
 
 const adapter = new PrismaPg({ connectionString: DATABASE_URL });
@@ -23,18 +22,12 @@ const adapter = new PrismaPg({ connectionString: DATABASE_URL });
 // the server with every change, but we want to make sure we don't
 // create a new connection to the DB with every change either.
 if (NODE_ENV === 'production') {
-  db = getClient();
+  db = buildClientWithLogger();
 } else {
   if (!global.__db) {
-    global.__db = getClient();
+    global.__db = buildClientWithLogger();
   }
   db = global.__db;
-}
-
-function getClient() {
-  const client = buildClientWithLogger().$extends(talkExtension).$extends(teamExtension);
-
-  return client;
 }
 
 function buildClientWithLogger(): PrismaClient {
