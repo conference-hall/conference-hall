@@ -57,16 +57,16 @@ export class ProposalManagement {
         data: {
           title: data.title,
           abstract: data.abstract,
-          references: data.references,
+          ...(data.references && { references: data.references }),
           slidesUrl: data.slidesUrl,
           videoUrl: data.videoUrl,
-          languages: data.languages,
-          level: data.level,
+          ...(data.languages && { languages: data.languages }),
+          ...(data.level && { level: data.level }),
           event: { connect: { id: event.id } },
           speakers: { connect: eventSpeakers },
-          formats: formatsConnect,
-          categories: categoriesConnect,
-          tags: tagsConnect,
+          ...(formatsConnect && { formats: formatsConnect }),
+          ...(categoriesConnect && { categories: categoriesConnect }),
+          ...(tagsConnect && { tags: tagsConnect }),
           isDraft: false,
           proposalNumber,
         },
@@ -82,7 +82,11 @@ export class ProposalManagement {
     const { event, permissions } = this.authorizedEvent;
     if (!permissions.canEditEventProposal) throw new ForbiddenOperationError();
 
-    return db.proposal.update({ where: { id: this.proposalId, eventId: event.id }, data });
+    const { languages, ...rest } = data;
+    return db.proposal.update({
+      where: { id: this.proposalId, eventId: event.id },
+      data: { ...rest, ...(languages && { languages }) },
+    });
   }
 
   async saveTags(data: ProposalSaveTagsData) {

@@ -79,8 +79,8 @@ export class EventCreation {
       categoriesRequired: eventTemplate.categoriesRequired,
       categoriesAllowMultiple: eventTemplate.categoriesAllowMultiple,
       emailOrganizer: eventTemplate.emailOrganizer,
-      emailNotifications: eventTemplate.emailNotifications || undefined,
-      surveyConfig: eventTemplate.surveyConfig || undefined,
+      ...(eventTemplate.emailNotifications && { emailNotifications: eventTemplate.emailNotifications }),
+      ...(eventTemplate.surveyConfig && { surveyConfig: eventTemplate.surveyConfig }),
       formats: {
         create: eventTemplate.formats.map((item) => ({
           name: item.name,

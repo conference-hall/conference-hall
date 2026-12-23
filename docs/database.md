@@ -46,6 +46,7 @@ paths:
 - Reserve `$queryRaw` for complex analytics, metrics, or atomic ops (e.g., counters with `ON CONFLICT`)
 - Use `skip`/`take` with `Pagination` utility for paginated queries
 - Use `{ contains: query, mode: 'insensitive' }` for case-insensitive text search
+- Never pass `undefined` in a query (`where`, `data`, `orderBy`...): `strictUndefinedChecks` makes it throw. Add optional keys with a conditional spread: `...(query && { name: { contains: query } })`
 - Use `orderBy` arrays for multi-field sorting: `orderBy: [{ type: 'desc' }, { name: 'asc' }]`
 
 ## Computed Values

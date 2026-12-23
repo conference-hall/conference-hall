@@ -40,10 +40,11 @@ export class EventIntegrations {
     const { event, permissions } = this.authorizedEvent;
     if (!permissions.canEditEvent) throw new ForbiddenOperationError();
 
-    if (!data.id) {
-      await db.eventIntegrationConfig.create({ data: { ...data, eventId: event.id } });
+    const { id, ...config } = data;
+    if (!id) {
+      await db.eventIntegrationConfig.create({ data: { ...config, eventId: event.id } });
     } else {
-      await db.eventIntegrationConfig.update({ where: { id: data.id }, data });
+      await db.eventIntegrationConfig.update({ where: { id }, data: config });
     }
   }
 
