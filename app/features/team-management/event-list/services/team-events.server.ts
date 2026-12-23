@@ -1,4 +1,5 @@
 import type { AuthorizedTeam } from '~/shared/authorization/types.ts';
+import { getCfpState } from '~/shared/models/cfp-state.ts';
 import { resolveStorageUrl } from '~/shared/storage/storage-utils.ts';
 import { db } from '../../../../../prisma/db.server.ts';
 import type { TeamEventsStatus } from './team-events.schema.server.ts';
@@ -34,7 +35,7 @@ export class TeamEvents {
         timezone: event.timezone,
         cfpStart: event.cfpStart,
         cfpEnd: event.cfpEnd,
-        cfpState: event.cfpState,
+        cfpState: getCfpState(event),
         archived: event.archived,
       })),
       counts,

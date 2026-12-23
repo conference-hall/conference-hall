@@ -1,5 +1,6 @@
 import type { AuthorizedEvent } from '~/shared/authorization/types.ts';
 import { EventNotFoundError } from '~/shared/errors.server.ts';
+import { getCfpState } from '~/shared/models/cfp-state.ts';
 import { resolveStorageUrl } from '~/shared/storage/storage-utils.ts';
 import type { EventEmailNotificationsKeys } from '~/shared/types/events.types.ts';
 import { sortBy } from '~/shared/utils/arrays-sort-by.ts';
@@ -59,7 +60,7 @@ export class EventFetcher {
       apiKey: fullEvent.apiKey,
       cfpStart: fullEvent.cfpStart,
       cfpEnd: fullEvent.cfpEnd,
-      cfpState: fullEvent.cfpState,
+      cfpState: getCfpState(fullEvent),
       formats: fullEvent.formats.map(({ id, name, description, durationInMinutes, color }) => ({
         id,
         name,

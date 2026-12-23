@@ -1,3 +1,4 @@
+import { getCfpState, isCfpOpen } from '~/shared/models/cfp-state.ts';
 import { resolveStorageUrl } from '~/shared/storage/storage-utils.ts';
 import { db } from '../../../../../prisma/db.server.ts';
 import { Prisma } from '../../../../../prisma/generated/client.ts';
@@ -39,13 +40,13 @@ export class SpeakerActivities {
           name: event.name,
           teamName: event.team.name,
           logoUrl: resolveStorageUrl(event.logo),
-          cfpState: event.cfpState,
+          cfpState: getCfpState(event),
           submissions: event.proposals
             .filter((proposal) => proposal.talkId)
             .map((proposal) => ({
               id: proposal.id,
               title: proposal.title,
-              status: proposal.getStatusForSpeaker(event.isCfpOpen),
+              status: proposal.getStatusForSpeaker(isCfpOpen(event)),
               speakers: proposal.speakers.map((speaker) => ({
                 name: speaker.name,
                 picture: speaker.picture,

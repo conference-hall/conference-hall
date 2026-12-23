@@ -32,7 +32,7 @@ Routes are not discovered from the file system: `app/routes.ts` declares them al
 
 ## Shared code
 
-- `app/shared/`: cross-feature infrastructure (auth, authorization, cache, jobs, emails, i18n, storage, feature flags, logger, otel).
+- `app/shared/`: cross-feature infrastructure (auth, authorization, cache, jobs, emails, i18n, storage, feature flags, logger, otel), plus `models/` for pure domain logic used by several features.
 - `app/design-system/`: the UI kit (Tailwind, CVA `cx()`, HeadlessUI). See `docs/components.md`.
 - `app/app-platform/`: app shell, SEO, legal pages, healthcheck and the storage proxy route.
 

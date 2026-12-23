@@ -86,7 +86,7 @@ export class TalkSubmission {
       select: {
         id: true,
         isDraft: true,
-        event: { select: { id: true, isCfpOpen: true, speakersCanEditAfterCfpClose: true } },
+        event: { select: { id: true, type: true, cfpStart: true, cfpEnd: true, speakersCanEditAfterCfpClose: true } },
       },
       where: { talkId, event: { slug: this.eventSlug }, speakers: { some: { userId: this.userId } } },
     });
@@ -202,7 +202,7 @@ export class TalkSubmission {
         id: true,
         eventId: true,
         isDraft: true,
-        event: { select: { isCfpOpen: true, speakersCanEditAfterCfpClose: true } },
+        event: { select: { type: true, cfpStart: true, cfpEnd: true, speakersCanEditAfterCfpClose: true } },
       },
       where: { talkId, event: { slug: this.eventSlug }, speakers: { some: { userId: this.userId } } },
     });

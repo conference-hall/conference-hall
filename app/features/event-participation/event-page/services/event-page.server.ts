@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { SurveyConfig } from '~/features/event-management/settings/models/survey-config.ts';
 import { EventNotFoundError } from '~/shared/errors.server.ts';
+import { getCfpState, isCfpOpen } from '~/shared/models/cfp-state.ts';
 import { resolveStorageUrl } from '~/shared/storage/storage-utils.ts';
 import { TracksMandatorySchema, TracksOptionalSchema } from '~/shared/types/speaker-talk.types.ts';
 import { db } from '../../../../../prisma/db.server.ts';
@@ -41,8 +42,8 @@ export class EventPage {
       conferenceEnd: event.conferenceEnd,
       cfpStart: event.cfpStart,
       cfpEnd: event.cfpEnd,
-      cfpState: event.cfpState,
-      isCfpOpen: event.isCfpOpen,
+      cfpState: getCfpState(event),
+      isCfpOpen: isCfpOpen(event),
       websiteUrl: event.websiteUrl,
       contactEmail: event.contactEmail,
       codeOfConductUrl: event.codeOfConductUrl,

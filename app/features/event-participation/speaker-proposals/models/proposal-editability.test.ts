@@ -1,8 +1,13 @@
 import { canDelete, canEdit, canEditSubmitted } from './proposal-editability.ts';
 
-const openCfp = { isCfpOpen: true, speakersCanEditAfterCfpClose: false };
-const closedCfp = { isCfpOpen: false, speakersCanEditAfterCfpClose: false };
-const closedCfpWithEditing = { isCfpOpen: false, speakersCanEditAfterCfpClose: true };
+const openCfp = {
+  type: 'CONFERENCE' as const,
+  cfpStart: new Date('2020-10-05T14:48:00.000Z'),
+  cfpEnd: new Date('2090-10-05T14:48:00.000Z'),
+  speakersCanEditAfterCfpClose: false,
+};
+const closedCfp = { ...openCfp, cfpEnd: new Date('2020-10-06T14:48:00.000Z') };
+const closedCfpWithEditing = { ...closedCfp, speakersCanEditAfterCfpClose: true };
 
 describe('canEditSubmitted', () => {
   it('is true for a submitted proposal when the CFP is open', () => {
