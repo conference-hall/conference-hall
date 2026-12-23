@@ -79,6 +79,7 @@ export class ConversationService {
   async saveMessage({ id, message }: ConversationMessageSaveData) {
     const { eventId, speakersConversationEnabled } = await this.resolveProposal();
     this.assertWritable(speakersConversationEnabled);
+    if (id && !(await this.isMessageInConversation(id))) return;
 
     const { userId, role, type, proposalId, canManageConversations } = this.policy;
 
@@ -115,6 +116,7 @@ export class ConversationService {
   async reactMessage({ id, code }: ConversationMessageReactData) {
     const { speakersConversationEnabled } = await this.resolveProposal();
     this.assertWritable(speakersConversationEnabled);
+    if (!(await this.isMessageInConversation(id))) return;
 
     const { userId } = this.policy;
 
@@ -124,18 +126,20 @@ export class ConversationService {
 
     // delete
     if (existingReaction) {
-      return db.conversationReaction.delete({
+      await db.conversationReaction.delete({
         where: { messageId_userId_code: { userId, messageId: id, code } },
       });
+      return;
     }
 
     // create
-    return db.conversationReaction.create({ data: { userId, messageId: id, code } });
+    await db.conversationReaction.create({ data: { userId, messageId: id, code } });
   }
 
   async deleteMessage({ id }: ConversationMessageDeleteData) {
     const { speakersConversationEnabled } = await this.resolveProposal();
     this.assertWritable(speakersConversationEnabled);
+    if (!(await this.isMessageInConversation(id))) return;
 
     const { userId, canManageConversations } = this.policy;
     await db.conversationMessage.deleteMany({ where: { id, senderId: canManageConversations ? undefined : userId } });
@@ -210,6 +214,16 @@ export class ConversationService {
     if (!proposal) throw new ProposalNotFoundError();
 
     return { eventId: proposal.eventId, speakersConversationEnabled: proposal.event.speakersConversationEnabled };
+  }
+
+  // Message ids come from the client: writes are ignored when the message is not in the policy's conversation.
+  // Must run after resolveProposal, which checks the access to the proposal.
+  private async isMessageInConversation(messageId: string) {
+    const { type, proposalId } = this.policy;
+    const count = await db.conversationMessage.count({
+      where: { id: messageId, conversation: { type, proposalId } },
+    });
+    return count > 0;
   }
 
   // Writes to a gated context are rejected when the event has speaker conversations disabled.
