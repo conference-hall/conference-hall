@@ -43,6 +43,16 @@ describe('auth user locale', () => {
     expect(user.locale).toBe('fr');
   });
 
+  it('does not reveal an existing account through the sign-up response', async () => {
+    const body = { email: 'bruce@example.com', password: 'Password123', name: 'Bruce Wayne' };
+
+    const newAccount = await (await post('/sign-up/email', localeCookie, body)).json();
+    const existingAccount = await (await post('/sign-up/email', localeCookie, body)).json();
+
+    const generated = { id: expect.any(String), createdAt: expect.any(String), updatedAt: expect.any(String) };
+    expect(existingAccount).toEqual({ ...newAccount, user: { ...newAccount.user, ...generated } });
+  });
+
   it('stores the request locale on first social sign-in', async () => {
     const signIn = await post('/sign-in/social', localeCookie, { provider: 'github', callbackURL: '/' });
     const { url } = await signIn.json();

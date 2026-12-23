@@ -57,7 +57,7 @@ Legacy Firebase scrypt password hashes supported for migration:
 
 better-auth tables (managed via Prisma migrations):
 
-- `users`: user accounts (`image` mapped to `picture`, additional `locale` field, set from the request at sign-up and not writable through the auth API)
+- `users`: user accounts (`image` mapped to `picture`, additional `locale` field, set from the request at sign-up and neither writable nor returned through the auth API)
 - `accounts`: provider accounts (credential, google, github)
 
 Redis (secondary storage), all keys prefixed `auth:`:
