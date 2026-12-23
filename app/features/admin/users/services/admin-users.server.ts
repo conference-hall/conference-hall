@@ -21,9 +21,9 @@ export class AdminUsers {
   async listUsers(filters: UsersSearchFilters, page: number, pageSize?: number) {
     const { query } = filters;
 
-    const where: UserWhereInput | undefined = query
+    const where: UserWhereInput = query
       ? { OR: [{ email: query }, { name: { contains: query, mode: 'insensitive' } }] }
-      : undefined;
+      : {};
 
     const total = await db.user.count({ where });
 

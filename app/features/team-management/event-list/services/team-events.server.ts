@@ -16,7 +16,7 @@ export class TeamEvents {
 
     const [events, groups] = await Promise.all([
       db.event.findMany({
-        where: { teamId, archived: status === 'all' ? undefined : status === 'archived' },
+        where: { teamId, ...(status !== 'all' && { archived: status === 'archived' }) },
         orderBy: [{ archived: 'asc' }, { createdAt: 'desc' }, { name: 'asc' }],
       }),
       db.event.groupBy({ by: ['archived'], where: { teamId }, _count: true }),

@@ -3,16 +3,12 @@ import { ForbiddenOperationError, ProposalNotFoundError } from '~/shared/errors.
 import type { EmojiReaction } from '~/shared/types/emojis.types.ts';
 import { db } from '../../../../prisma/db.server.ts';
 import type { ConversationType, ConversationReaction, User } from '../../../../prisma/generated/client.ts';
+import type { ProposalWhereInput } from '../../../../prisma/generated/models.ts';
 import type {
   ConversationMessageDeleteData,
   ConversationMessageReactData,
   ConversationMessageSaveData,
 } from './conversation.schema.server.ts';
-
-// The access strategy decides who may reach the proposal a conversation hangs off of.
-// SPEAKER_OWNS_PROPOSAL: the actor must be one of the proposal's speakers.
-// PROPOSAL_IN_EVENT: the proposal must belong to the actor's authorized event.
-type AccessStrategy = 'SPEAKER_OWNS_PROPOSAL' | 'PROPOSAL_IN_EVENT';
 
 // One policy descriptor per conversation context, resolved by a factory. It captures the axes
 // that vary between contexts so the public methods stay context-agnostic.
@@ -21,8 +17,7 @@ type ConversationPolicy = {
   role: 'ORGANIZER' | 'SPEAKER';
   type: ConversationType;
   proposalId: string;
-  eventId: string | null; // known up-front for organizers, resolved from the proposal for speakers
-  accessStrategy: AccessStrategy;
+  proposalAccess: ProposalWhereInput; // which proposals the actor may reach
   availabilityGated: boolean; // whether the speakers-conversation toggle gates this context
   canManageConversations: boolean;
 };
@@ -41,8 +36,7 @@ export class ConversationService {
       role: 'SPEAKER',
       type: 'PROPOSAL_SPEAKER_CONVERSATION',
       proposalId,
-      eventId: null,
-      accessStrategy: 'SPEAKER_OWNS_PROPOSAL',
+      proposalAccess: { speakers: { some: { userId } } },
       availabilityGated: true,
       canManageConversations: false,
     });
@@ -55,8 +49,7 @@ export class ConversationService {
       role: 'ORGANIZER',
       type: 'PROPOSAL_SPEAKER_CONVERSATION',
       proposalId,
-      eventId: authorizedEvent.event.id,
-      accessStrategy: 'PROPOSAL_IN_EVENT',
+      proposalAccess: { eventId: authorizedEvent.event.id },
       availabilityGated: true,
       canManageConversations: authorizedEvent.permissions.canManageConversations,
     });
@@ -69,8 +62,7 @@ export class ConversationService {
       role: 'ORGANIZER',
       type: 'PROPOSAL_REVIEW_COMMENTS',
       proposalId,
-      eventId: authorizedEvent.event.id,
-      accessStrategy: 'PROPOSAL_IN_EVENT',
+      proposalAccess: { eventId: authorizedEvent.event.id },
       availabilityGated: false,
       canManageConversations: authorizedEvent.permissions.canManageConversations,
     });
@@ -102,7 +94,7 @@ export class ConversationService {
         // Update message
         await tx.conversationMessage.updateMany({
           data: { content: message },
-          where: { id, senderId: canManageConversations ? undefined : userId },
+          where: { id, ...(!canManageConversations && { senderId: userId }) },
         });
       } else {
         // Create message
@@ -142,7 +134,7 @@ export class ConversationService {
     if (!(await this.isMessageInConversation(id))) return;
 
     const { userId, canManageConversations } = this.policy;
-    await db.conversationMessage.deleteMany({ where: { id, senderId: canManageConversations ? undefined : userId } });
+    await db.conversationMessage.deleteMany({ where: { id, ...(!canManageConversations && { senderId: userId }) } });
   }
 
   async getConversation() {
@@ -199,15 +191,10 @@ export class ConversationService {
   // The single access step: guards (throws when the actor may not reach the proposal) and resolves
   // the proposal's event id and speaker-conversation availability flag, shared by every method.
   private async resolveProposal() {
-    const { proposalId, accessStrategy, userId, eventId } = this.policy;
-
-    const where =
-      accessStrategy === 'SPEAKER_OWNS_PROPOSAL'
-        ? { id: proposalId, speakers: { some: { userId } } }
-        : { id: proposalId, eventId: eventId ?? undefined };
+    const { proposalId, proposalAccess } = this.policy;
 
     const proposal = await db.proposal.findFirst({
-      where,
+      where: { id: proposalId, ...proposalAccess },
       select: { eventId: true, event: { select: { speakersConversationEnabled: true } } },
     });
 

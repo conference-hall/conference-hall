@@ -17,7 +17,7 @@ export class TalksLibrary {
     const talks = await db.talk.findMany({
       where: {
         speakers: { some: { id: this.speakerId } },
-        archived: filter === 'active' ? false : filter === 'archived' ? true : undefined,
+        ...(filter !== 'all' && { archived: filter === 'archived' }),
       },
       include: { speakers: true },
       orderBy: { updatedAt: 'desc' },

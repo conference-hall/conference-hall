@@ -24,7 +24,7 @@ export class EventsSearch {
     const eventsWhereInput: EventWhereInput = {
       visibility: 'PUBLIC',
       archived: false,
-      name: { contains: query, mode: 'insensitive' },
+      ...(query && { name: { contains: query, mode: 'insensitive' } }),
       ...this.byEventType(type),
     };
 
