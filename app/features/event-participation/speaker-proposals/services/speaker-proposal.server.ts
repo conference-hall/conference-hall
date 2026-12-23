@@ -8,7 +8,6 @@ import ProposalConfirmedEmail from '~/shared/emails/templates/organizers/proposa
 import ProposalDeclinedEmail from '~/shared/emails/templates/organizers/proposal-declined.email.tsx';
 import { CfpNotOpenError, ForbiddenOperationError, ProposalNotFoundError } from '~/shared/errors.server.ts';
 import { buildInvitationLink } from '~/shared/invitations/invitation-link.server.ts';
-import { isCfpOpen } from '~/shared/models/cfp-state.ts';
 import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import { getSpeakerProposalStatus } from '~/shared/models/speaker-proposal-status.ts';
 import type { EventEmailNotificationsKeys } from '~/shared/types/events.types.ts';
@@ -49,7 +48,7 @@ export class SpeakerProposal {
       references: proposal.references,
       slidesUrl: proposal.slidesUrl,
       videoUrl: proposal.videoUrl,
-      status: getSpeakerProposalStatus(proposal, isCfpOpen(proposal.event)),
+      status: getSpeakerProposalStatus(proposal, proposal.event),
       submittedAt: proposal.submittedAt,
       languages: proposal.languages as Languages,
       formats: proposal.formats.map(({ id, name, description, durationInMinutes }) => ({

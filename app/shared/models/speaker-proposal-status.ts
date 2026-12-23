@@ -1,3 +1,4 @@
+import { type EventCfp, isCfpOpen } from '~/shared/models/cfp-state.ts';
 import type { ConfirmationStatus, DeliberationStatus, PublicationStatus } from '~/shared/types/proposals.types.ts';
 import { SpeakerProposalStatus } from '~/shared/types/speaker.types.ts';
 
@@ -8,7 +9,7 @@ type ProposalStatuses = {
   confirmationStatus: ConfirmationStatus;
 };
 
-export function getSpeakerProposalStatus(proposal: ProposalStatuses, isCfpOpen: boolean): SpeakerProposalStatus {
+export function getSpeakerProposalStatus(proposal: ProposalStatuses, event: EventCfp): SpeakerProposalStatus {
   const { isDraft, deliberationStatus, publicationStatus, confirmationStatus } = proposal;
 
   if (isDraft) return SpeakerProposalStatus.Draft;
@@ -20,5 +21,5 @@ export function getSpeakerProposalStatus(proposal: ProposalStatuses, isCfpOpen: 
     if (deliberationStatus === 'REJECTED') return SpeakerProposalStatus.RejectedByOrganizers;
   }
 
-  return isCfpOpen ? SpeakerProposalStatus.Submitted : SpeakerProposalStatus.DeliberationPending;
+  return isCfpOpen(event) ? SpeakerProposalStatus.Submitted : SpeakerProposalStatus.DeliberationPending;
 }

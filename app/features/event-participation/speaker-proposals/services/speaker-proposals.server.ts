@@ -1,4 +1,3 @@
-import { isCfpOpen } from '~/shared/models/cfp-state.ts';
 import { getSpeakerProposalStatus } from '~/shared/models/speaker-proposal-status.ts';
 import { db } from '../../../../../prisma/db.server.ts';
 
@@ -36,7 +35,7 @@ export class SpeakerProposals {
       id: proposal.id,
       title: proposal.title,
       talkId: proposal.talkId,
-      status: getSpeakerProposalStatus(proposal, isCfpOpen(proposal.event)),
+      status: getSpeakerProposalStatus(proposal, proposal.event),
       createdAt: proposal.createdAt,
       speakers: proposal.speakers.map((speaker) => ({
         name: speaker.name,
