@@ -1,3 +1,4 @@
+import { userFactory } from 'tests/factories/users.ts';
 import { db } from '../../../prisma/db.server.ts';
 import { setLocaleCookie } from '../i18n/i18n.middleware.ts';
 import { auth } from './auth.server.ts';
@@ -56,6 +57,18 @@ describe('auth user locale', () => {
     expect(response.headers.get('location')).toBe('/');
     const user = await db.user.findUniqueOrThrow({ where: { email: 'bruce@example.com' } });
     expect(user.locale).toBe('fr');
+  });
+
+  it('rejects a locale update from the auth API', async () => {
+    const user = await userFactory({ traits: ['clark-kent'], withPasswordAccount: true });
+    const signIn = await post('/sign-in/email', localeCookie, { email: user.email, password: 'password' });
+
+    const response = await post('/update-user', getCookies(signIn), { locale: 'zz' });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: 'FIELD_NOT_ALLOWED' });
+    const { locale } = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(locale).toBe(user.locale);
   });
 });
 
