@@ -7,6 +7,7 @@ import { sendEmail } from '~/shared/emails/send-email.job.ts';
 import ProposalConfirmedEmail from '~/shared/emails/templates/organizers/proposal-confirmed.email.tsx';
 import ProposalDeclinedEmail from '~/shared/emails/templates/organizers/proposal-declined.email.tsx';
 import { CfpNotOpenError, ForbiddenOperationError, ProposalNotFoundError } from '~/shared/errors.server.ts';
+import { isCfpOpen } from '~/shared/models/cfp-state.ts';
 import type { EventEmailNotificationsKeys } from '~/shared/types/events.types.ts';
 import type { Languages } from '~/shared/types/proposals.types.ts';
 import type { TalkSaveData, TracksSaveData } from '~/shared/types/speaker-talk.types.ts';
@@ -45,7 +46,7 @@ export class SpeakerProposal {
       references: proposal.references,
       slidesUrl: proposal.slidesUrl,
       videoUrl: proposal.videoUrl,
-      status: proposal.getStatusForSpeaker(proposal.event.isCfpOpen),
+      status: proposal.getStatusForSpeaker(isCfpOpen(proposal.event)),
       submittedAt: proposal.submittedAt,
       languages: proposal.languages as Languages,
       formats: proposal.formats.map(({ id, name, description, durationInMinutes }) => ({
@@ -104,7 +105,7 @@ export class SpeakerProposal {
       select: {
         eventId: true,
         isDraft: true,
-        event: { select: { isCfpOpen: true, speakersCanEditAfterCfpClose: true } },
+        event: { select: { type: true, cfpStart: true, cfpEnd: true, speakersCanEditAfterCfpClose: true } },
       },
     });
     if (!proposal) throw new ProposalNotFoundError();
@@ -116,7 +117,10 @@ export class SpeakerProposal {
   async delete() {
     const proposal = await db.proposal.findFirst({
       where: { id: this.proposalId, speakers: { some: { userId: this.userId } } },
-      select: { isDraft: true, event: { select: { isCfpOpen: true, speakersCanEditAfterCfpClose: true } } },
+      select: {
+        isDraft: true,
+        event: { select: { type: true, cfpStart: true, cfpEnd: true, speakersCanEditAfterCfpClose: true } },
+      },
     });
     if (!proposal) throw new ProposalNotFoundError();
     if (!canDelete(proposal)) throw new CfpNotOpenError();

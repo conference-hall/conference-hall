@@ -1,3 +1,4 @@
+import { getCfpState } from '~/shared/models/cfp-state.ts';
 import { Pagination } from '~/shared/pagination/pagination.ts';
 import { resolveStorageUrl } from '~/shared/storage/storage-utils.ts';
 import { db } from '../../../../prisma/db.server.ts';
@@ -49,7 +50,7 @@ export class EventsSearch {
         type: event.type,
         location: event.location,
         logoUrl: resolveStorageUrl(event.logo),
-        cfpState: event.cfpState,
+        cfpState: getCfpState(event),
         timezone: event.timezone,
         cfpStart: event.cfpStart,
         cfpEnd: event.cfpEnd,

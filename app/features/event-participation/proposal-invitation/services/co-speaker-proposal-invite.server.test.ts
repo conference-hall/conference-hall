@@ -34,7 +34,7 @@ describe('CoSpeakerProposalInvite', () => {
           slug: proposal.event.slug,
           type: proposal.event.type,
           logoUrl: resolveStorageUrl(proposal.event.logo),
-          cfpState: proposal.event.cfpState,
+          cfpState: 'OPENED',
           cfpStart: proposal.event.cfpStart,
           cfpEnd: proposal.event.cfpEnd,
         },

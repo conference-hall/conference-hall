@@ -1,4 +1,5 @@
 import { TalkNotFoundError } from '~/shared/errors.server.ts';
+import { isCfpOpen } from '~/shared/models/cfp-state.ts';
 import { resolveStorageUrl } from '~/shared/storage/storage-utils.ts';
 import type { Languages } from '~/shared/types/proposals.types.ts';
 import type { TalkSaveData } from '~/shared/types/speaker-talk.types.ts';
@@ -59,7 +60,7 @@ export class SpeakerTalk {
           name: proposal.event.name,
           logoUrl: resolveStorageUrl(proposal.event.logo),
           proposalId: proposal.id,
-          proposalStatus: proposal.getStatusForSpeaker(proposal.event.isCfpOpen),
+          proposalStatus: proposal.getStatusForSpeaker(isCfpOpen(proposal.event)),
           createdAt: proposal.createdAt,
         }))
         .toSorted((a, b) => (a.createdAt > b.createdAt ? -1 : 1)),
