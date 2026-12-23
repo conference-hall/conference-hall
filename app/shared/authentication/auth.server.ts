@@ -65,7 +65,7 @@ export const auth = betterAuth({
     changeEmail: { enabled: true },
     fields: { image: 'picture' },
     additionalFields: {
-      locale: { type: 'string', required: false, defaultValue: 'en' },
+      locale: { type: 'string', required: true, defaultValue: 'en' },
     },
   },
   account: {
