@@ -1,4 +1,6 @@
-import type { CfpState, EventType } from '~/shared/types/events.types.ts';
+import type { EventType } from '~/shared/types/events.types.ts';
+
+export type CfpState = 'CLOSED' | 'OPENED' | 'FINISHED';
 
 export type EventCfp = { type: EventType; cfpStart: Date | null; cfpEnd: Date | null };
 

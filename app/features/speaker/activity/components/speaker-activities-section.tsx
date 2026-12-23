@@ -10,8 +10,8 @@ import { EmptyState } from '~/design-system/layouts/empty-state.tsx';
 import { Link } from '~/design-system/links.tsx';
 import { H2, H3, Subtitle, Text } from '~/design-system/typography.tsx';
 import { ProposalStatusLabel } from '~/features/event-participation/speaker-proposals/components/proposal-status-label.tsx';
+import type { CfpState } from '~/shared/models/cfp-state.ts';
 import { SpeakerProposalStatus } from '~/shared/models/speaker-proposal-status.ts';
-import type { CfpState } from '~/shared/types/events.types.ts';
 
 interface Props {
   activities: Array<{

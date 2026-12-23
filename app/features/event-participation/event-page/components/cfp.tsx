@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatDatetime, formatDistance } from '~/shared/datetimes/datetimes.ts';
-import type { CfpState } from '~/shared/types/events.types.ts';
+import type { CfpState } from '~/shared/models/cfp-state.ts';
 
 const STATUSES = { OPENED: 'success', CLOSED: 'warning', FINISHED: 'error' } as const;
 
