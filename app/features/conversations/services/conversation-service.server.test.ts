@@ -883,6 +883,89 @@ describe('ConversationService', () => {
     });
   });
 
+  describe('messages of another conversation', () => {
+    const createMessage = async (forEvent: Event, type: ConversationType) => {
+      const talk = await talkFactory({ speakers: [speaker] });
+      const proposal = await proposalFactory({ event: forEvent, talk });
+      const conversation = await conversationFactory({ event: forEvent, proposalId: proposal.id, type });
+      const message = await conversationMessageFactory({
+        conversation,
+        sender: member,
+        role: ConversationParticipantRole.ORGANIZER,
+        attributes: { content: 'Original message' },
+      });
+      return { proposal, message };
+    };
+
+    const contexts = [
+      {
+        name: 'an organizer on a message of another event',
+        setup: async () => {
+          const otherTeam = await teamFactory({ owners: [member] });
+          const otherEvent = await eventFactory({ team: otherTeam });
+          const { message } = await createMessage(otherEvent, 'PROPOSAL_SPEAKER_CONVERSATION');
+          const { proposal } = await createMessage(event, 'PROPOSAL_SPEAKER_CONVERSATION');
+          const service = ConversationService.forOrganizer(await authorizeOwner(), proposal.id);
+          return { service, message, userId: owner.id };
+        },
+      },
+      {
+        name: 'an organizer on a message of another proposal',
+        setup: async () => {
+          const { message } = await createMessage(event, 'PROPOSAL_REVIEW_COMMENTS');
+          const { proposal } = await createMessage(event, 'PROPOSAL_REVIEW_COMMENTS');
+          const service = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+          return { service, message, userId: owner.id };
+        },
+      },
+      {
+        name: 'an organizer on a message of the other conversation of the proposal',
+        setup: async () => {
+          const { proposal, message } = await createMessage(event, 'PROPOSAL_SPEAKER_CONVERSATION');
+          const service = ConversationService.forReviewComments(await authorizeOwner(), proposal.id);
+          return { service, message, userId: owner.id };
+        },
+      },
+      {
+        name: 'a speaker on a review comment of their proposal',
+        setup: async () => {
+          const { proposal, message } = await createMessage(event, 'PROPOSAL_REVIEW_COMMENTS');
+          const service = ConversationService.forSpeaker(speaker.id, proposal.id);
+          return { service, message, userId: speaker.id };
+        },
+      },
+    ];
+
+    describe.each(contexts)('for $name', ({ setup }) => {
+      it('does not update the message', async () => {
+        const { service, message } = await setup();
+
+        await service.saveMessage({ id: message.id, message: 'Updated message' });
+
+        const result = await db.conversationMessage.findUnique({ where: { id: message.id } });
+        expect(result?.content).toBe('Original message');
+      });
+
+      it('does not delete the message', async () => {
+        const { service, message } = await setup();
+
+        await service.deleteMessage({ id: message.id });
+
+        const result = await db.conversationMessage.findUnique({ where: { id: message.id } });
+        expect(result).not.toBeNull();
+      });
+
+      it('does not add a reaction to the message', async () => {
+        const { service, message, userId } = await setup();
+
+        await service.reactMessage({ id: message.id, code: 'tada' });
+
+        const reactions = await db.conversationReaction.count({ where: { messageId: message.id, userId } });
+        expect(reactions).toBe(0);
+      });
+    });
+  });
+
   describe('forReviewComments', () => {
     describe('#saveMessage', () => {
       it('saves a message to the review-comments conversation', async () => {
