@@ -4,7 +4,7 @@ import { Form } from 'react-router';
 import { Button } from '~/design-system/button.tsx';
 import { Card } from '~/design-system/layouts/card.tsx';
 import { H2, Subtitle, Text } from '~/design-system/typography.tsx';
-import { SpeakerProposalStatus } from '~/shared/types/speaker.types.ts';
+import { SpeakerProposalStatus } from '~/shared/models/speaker-proposal-status.ts';
 import { ProposalDeleteButton } from './proposal-delete.tsx';
 
 type Props = {

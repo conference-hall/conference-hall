@@ -1,5 +1,4 @@
-import { SpeakerProposalStatus } from '~/shared/types/speaker.types.ts';
-import { getSpeakerProposalStatus } from './speaker-proposal-status.ts';
+import { getSpeakerProposalStatus, SpeakerProposalStatus } from './speaker-proposal-status.ts';
 
 const submitted = {
   isDraft: false,

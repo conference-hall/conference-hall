@@ -1,6 +1,15 @@
 import { type EventCfp, isCfpOpen } from '~/shared/models/cfp-state.ts';
 import type { ConfirmationStatus, DeliberationStatus, PublicationStatus } from '~/shared/types/proposals.types.ts';
-import { SpeakerProposalStatus } from '~/shared/types/speaker.types.ts';
+
+export enum SpeakerProposalStatus {
+  Draft = 'Draft',
+  Submitted = 'Submitted',
+  DeliberationPending = 'DeliberationPending',
+  AcceptedByOrganizers = 'AcceptedByOrganizers',
+  RejectedByOrganizers = 'RejectedByOrganizers',
+  ConfirmedBySpeaker = 'ConfirmedBySpeaker',
+  DeclinedBySpeaker = 'DeclinedBySpeaker',
+}
 
 type ProposalStatuses = {
   isDraft: boolean;

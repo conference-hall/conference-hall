@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { BadgeDot } from '~/design-system/badges.tsx';
-import { SpeakerProposalStatus } from '~/shared/types/speaker.types.ts';
+import { SpeakerProposalStatus } from '~/shared/models/speaker-proposal-status.ts';
 
 type Props = { status: SpeakerProposalStatus };
 
