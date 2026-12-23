@@ -154,20 +154,11 @@ export class SpeakerProposal {
 
     // send email to organizers
     const emailNotifications = proposal.event.emailNotifications as EventEmailNotificationsKeys;
+    const emailData = { event: proposal.event, proposal: { ...proposal, routeId: getProposalRouteId(proposal) } };
     if (participation === 'CONFIRMED' && emailNotifications.includes('confirmed')) {
-      await sendEmail.trigger(
-        ProposalConfirmedEmail.buildPayload({
-          event: proposal.event,
-          proposal: { ...proposal, routeId: getProposalRouteId(proposal) },
-        }),
-      );
+      await sendEmail.trigger(ProposalConfirmedEmail.buildPayload(emailData));
     } else if (participation === 'DECLINED' && emailNotifications.includes('declined')) {
-      await sendEmail.trigger(
-        ProposalDeclinedEmail.buildPayload({
-          event: proposal.event,
-          proposal: { ...proposal, routeId: getProposalRouteId(proposal) },
-        }),
-      );
+      await sendEmail.trigger(ProposalDeclinedEmail.buildPayload(emailData));
     }
   }
 }

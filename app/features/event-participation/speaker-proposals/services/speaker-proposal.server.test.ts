@@ -440,6 +440,7 @@ describe('SpeakerProposal', () => {
         expect.objectContaining({
           template: 'organizers-proposal-confirmed',
           to: [event.emailOrganizer],
+          data: expect.objectContaining({ proposal: expect.objectContaining({ routeId: '1' }) }),
         }),
       );
     });
@@ -464,6 +465,7 @@ describe('SpeakerProposal', () => {
         expect.objectContaining({
           template: 'organizers-proposal-declined',
           to: [event.emailOrganizer],
+          data: expect.objectContaining({ proposal: expect.objectContaining({ routeId: '1' }) }),
         }),
       );
     });
