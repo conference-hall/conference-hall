@@ -131,10 +131,7 @@ describe('EventIntegrations', () => {
 
   describe('#getConfigurations', () => {
     it('gets all integration configurations for an event', async () => {
-      const integrations = [
-        await eventIntegrationFactory({ event }),
-        await eventIntegrationFactory({ event, attributes: { name: 'OPEN_AI', configuration: { apiKey: '' } } }),
-      ];
+      const integration = await eventIntegrationFactory({ event });
 
       const otherEvent = await eventFactory({ team });
       await eventIntegrationFactory({ event: otherEvent });
@@ -144,15 +141,13 @@ describe('EventIntegrations', () => {
       const eventIntegrations = EventIntegrations.for(authorizedEvent);
       const result = await eventIntegrations.getConfigurations();
 
-      expect(result).toEqual(
-        expect.arrayContaining(
-          integrations.map((integration) => ({
-            id: integration.id,
-            name: integration.name,
-            configuration: integration.configuration,
-          })),
-        ),
-      );
+      expect(result).toEqual([
+        {
+          id: integration.id,
+          name: integration.name,
+          configuration: integration.configuration,
+        },
+      ]);
     });
 
     it('returns an empty array when no integrations exist', async () => {
