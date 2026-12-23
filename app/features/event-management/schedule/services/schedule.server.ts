@@ -9,6 +9,7 @@ import {
   SessionConflictError,
   SessionLockedError,
 } from '~/shared/errors.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import type { Language, Languages } from '~/shared/types/proposals.types.ts';
 import { db, type DbTransaction } from '../../../../../prisma/db.server.ts';
 import type { Event, Proposal, ScheduleSession, ScheduleTrack } from '../../../../../prisma/generated/client.ts';
@@ -253,7 +254,7 @@ export class EventSchedule {
           proposal: proposal
             ? {
                 id: proposal.id,
-                routeId: proposal.routeId,
+                routeId: getProposalRouteId(proposal),
                 title: proposal.title,
                 speakers: proposal.speakers.map((s) => ({ name: s.name, picture: s.picture })),
               }

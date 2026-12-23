@@ -8,6 +8,7 @@ import { teamFactory } from 'tests/factories/team.ts';
 import { userFactory } from 'tests/factories/users.ts';
 import { getAuthorizedEvent, getAuthorizedTeam } from '~/shared/authorization/authorization.server.ts';
 import { ForbiddenOperationError } from '~/shared/errors.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import type { Team, User } from '../../../../../prisma/generated/client.ts';
 import { CfpReviewsSearch } from './cfp-reviews-search.server.ts';
 
@@ -48,7 +49,7 @@ describe('CfpReviewsSearch', () => {
       expect(proposals.results).toEqual([
         {
           id: proposal.id,
-          routeId: proposal.routeId,
+          routeId: getProposalRouteId(proposal),
           title: proposal.title,
           deliberationStatus: proposal.deliberationStatus,
           confirmationStatus: proposal.confirmationStatus,

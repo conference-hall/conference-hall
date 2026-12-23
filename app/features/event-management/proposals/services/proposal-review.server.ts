@@ -1,6 +1,7 @@
 import { SpeakerSurvey } from '~/features/event-participation/speaker-survey/services/speaker-survey.server.ts';
 import type { AuthorizedEvent } from '~/shared/authorization/types.ts';
 import { ForbiddenOperationError, ProposalNotFoundError, ReviewDisabledError } from '~/shared/errors.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import type { Languages } from '~/shared/types/proposals.types.ts';
 import type { SocialLinks } from '~/shared/types/speaker.types.ts';
 import type { SurveyDetailedAnswer } from '~/shared/types/survey.types.ts';
@@ -49,7 +50,7 @@ export class ProposalReview {
 
     return {
       id: proposal.id,
-      routeId: proposal.routeId,
+      routeId: getProposalRouteId(proposal),
       title: proposal.title,
       abstract: proposal.abstract,
       references: proposal.references,
@@ -110,7 +111,7 @@ export class ProposalReview {
       const reviews = new ReviewDetails(proposal.reviews);
       return {
         id: proposal.id,
-        routeId: proposal.routeId,
+        routeId: getProposalRouteId(proposal),
         title: proposal.title,
         review: event.displayProposalsReviews ? reviews.summary().average : null,
         speakers: proposal.speakers.map((speaker) => speaker.name),

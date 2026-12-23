@@ -4,6 +4,7 @@ import { proposalFactory } from 'tests/factories/proposals.ts';
 import { talkFactory } from 'tests/factories/talks.ts';
 import { teamFactory } from 'tests/factories/team.ts';
 import { userFactory } from 'tests/factories/users.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import type { Event, EventSpeaker, Team, User } from '../../../prisma/generated/client.ts';
 import { expect, test } from '../../fixtures.ts';
 import { userLoggedFactory } from '../../helpers.ts';
@@ -61,7 +62,7 @@ test.describe('Speaker Page', () => {
 
     await speakerPage.clickProposal('React Hooks Talk');
     await expect(page).toHaveURL(
-      `/team/${team.slug}/${event.slug}/proposals/${proposal.routeId}?speakers=${eventSpeaker.id}`,
+      `/team/${team.slug}/${event.slug}/proposals/${getProposalRouteId(proposal)}?speakers=${eventSpeaker.id}`,
     );
   });
 

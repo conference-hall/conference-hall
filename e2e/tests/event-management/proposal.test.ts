@@ -11,6 +11,7 @@ import { talkFactory } from 'tests/factories/talks.ts';
 import { teamFactory } from 'tests/factories/team.ts';
 import { userFactory } from 'tests/factories/users.ts';
 import { flags } from '~/shared/feature-flags/flags.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import type { Event, Team, User } from '../../../prisma/generated/client.ts';
 import { MessageBlockComponent } from '../../common/message-block.component.ts';
 import { expect, test } from '../../fixtures.ts';
@@ -114,7 +115,7 @@ test.describe('As owner', () => {
 
   test('reviews the proposal with a keyboard shortcut', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     await expect(page.getByLabel('Global review = 3')).toBeVisible();
     await proposalPage.pressReviewShortcut('1');
@@ -129,7 +130,7 @@ test.describe('As owner', () => {
     await reviewFactory({ proposal, user, attributes: { note: 4, feeling: 'POSITIVE' } });
 
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     await proposalPage.reviewsTab.click();
     await expect(proposalPage.reviewsTab).toHaveAccessibleName('Reviews 2');
@@ -145,7 +146,7 @@ test.describe('As owner', () => {
 
   test('switches tabs with the keyboard and keeps hotkeys working', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     await proposalPage.teamTab.focus();
     await page.keyboard.press('ArrowRight');
@@ -161,7 +162,7 @@ test.describe('As owner', () => {
 
   test('opens the Reviews tab from the reviews link of the sidebar', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     await expect(proposalPage.teamTab).toHaveAttribute('aria-selected', 'true');
     await expect(proposalPage.reviewsLink).toHaveText('1 review');
@@ -174,7 +175,7 @@ test.describe('As owner', () => {
 
   test('displays proposal data and review the proposal', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     // Check proposal values
     await expect(page.getByText(proposal.title)).toBeVisible();
@@ -255,7 +256,7 @@ test.describe('As owner', () => {
 
   test('navigates between proposals', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     // Previous proposal
     await proposalPage.previousProposal.click();
@@ -285,7 +286,7 @@ test.describe('As owner', () => {
 
   test('deliberates the proposal', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     // Default deliberation status
     await expect(proposalPage.deliberationStatus).toContainText('Pending');
@@ -317,7 +318,7 @@ test.describe('As owner', () => {
 
   test('manage tags', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     // Check default tags
     await expect(page.getByText('Tag 1')).toBeVisible();
@@ -337,7 +338,7 @@ test.describe('As owner', () => {
 
   test('manage speakers', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     // Check default speakers
     await expect(page.getByText('Marie Jane')).toBeVisible();
@@ -377,7 +378,7 @@ test.describe('As owner', () => {
 
   test('manage formats', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     // Check default format
     await expect(page.getByText('Format 1')).toBeVisible();
@@ -397,7 +398,7 @@ test.describe('As owner', () => {
 
   test('manage categories', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     // Check default category
     await expect(page.getByText('Category 1')).toBeVisible();
@@ -417,7 +418,7 @@ test.describe('As owner', () => {
 
   test('edit proposal', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     const talkEdit = await proposalPage.clickOnEdit();
     await talkEdit.waitFor();
@@ -448,7 +449,7 @@ test.describe('As owner', () => {
     await flags.set('speakersCommunication', true);
 
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event2.slug, proposal2.routeId, proposal2.title);
+    await proposalPage.goto(team.slug, event2.slug, getProposalRouteId(proposal2), proposal2.title);
 
     await expect(page.getByRole('heading', { name: 'Global review' })).not.toBeVisible();
     await expect(page.getByText('Marie Jane')).not.toBeVisible();
@@ -462,7 +463,7 @@ test.describe('As owner', () => {
   test('opens speaker details and edit pages from drawer', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
 
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
     const speakerDrawer = await proposalPage.clickOnSpeaker('Marie Jane');
 
     const detailsButton = speakerDrawer.getByRole('link', { name: 'Details' });
@@ -470,7 +471,7 @@ test.describe('As owner', () => {
     await detailsButton.click();
     await expect(page.getByRole('heading', { name: 'Marie Jane' })).toBeVisible();
 
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
     const speakerDrawer2 = await proposalPage.clickOnSpeaker('Marie Jane');
 
     const editButton = speakerDrawer2.getByRole('link', { name: 'Edit' });
@@ -484,7 +485,7 @@ test.describe('As owner', () => {
     await page.setViewportSize({ width: 390, height: 900 });
 
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     const talkY = await proposalPage.top(proposalPage.proposalTitle('Talk 1'));
     const metadataY = await proposalPage.top(proposalPage.tagsButton);
@@ -506,7 +507,7 @@ test.describe('As owner', () => {
     await page.setViewportSize({ width: 340, height: 900 });
 
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     expect(await proposalPage.hasHorizontalScroll()).toBe(false);
     const tabsY = await Promise.all(
@@ -537,7 +538,7 @@ test.describe('As owner', () => {
     });
 
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, otherProposal.routeId, otherProposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(otherProposal), otherProposal.title);
 
     await expect(proposalPage.newMessagesPill).toHaveText('1 new message');
     await expect(proposalPage.tablist).not.toBeInViewport();
@@ -569,7 +570,7 @@ test.describe('As owner', () => {
       attributes: { content: 'Hello from organizer' },
     });
 
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     await proposalPage.speakersTab.click();
     await expect(proposalPage.speakersTab).toHaveAttribute('aria-selected', 'true');
@@ -598,7 +599,7 @@ test.describe('As owner', () => {
 
   test('archives and restores a proposal', async ({ page }) => {
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     // Verify proposal is not archived initially
     await expect(page.getByText(/Archived at/)).not.toBeVisible();
@@ -630,7 +631,7 @@ test.describe('As reviewer', () => {
     const proposal = await proposalFactory({ event, talk: await talkFactory({ speakers: [reviewer] }) });
 
     const proposalPage = new ProposalPage(page);
-    await proposalPage.goto(team.slug, event.slug, proposal.routeId, proposal.title);
+    await proposalPage.goto(team.slug, event.slug, getProposalRouteId(proposal), proposal.title);
 
     await expect(page.getByRole('heading', { name: 'Proposal status' })).not.toBeVisible();
   });

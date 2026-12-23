@@ -1,7 +1,6 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { logger } from '~/shared/logger/logger.server.ts';
 import { getSharedServerEnv } from '../servers/environment.server.ts';
-import { proposalExtension } from './extensions/proposal.ts';
 import { talkExtension } from './extensions/talk.ts';
 import { teamExtension } from './extensions/team.ts';
 import { PrismaClient } from './generated/client.ts';
@@ -33,7 +32,7 @@ if (NODE_ENV === 'production') {
 }
 
 function getClient() {
-  const client = buildClientWithLogger().$extends(talkExtension).$extends(proposalExtension).$extends(teamExtension);
+  const client = buildClientWithLogger().$extends(talkExtension).$extends(teamExtension);
 
   return client;
 }

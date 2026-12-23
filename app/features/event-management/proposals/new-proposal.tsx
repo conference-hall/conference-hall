@@ -13,6 +13,7 @@ import { TalkForm } from '~/features/speaker/talk-library/components/talk-forms/
 import { AuthorizedEventContext } from '~/shared/authorization/authorization.middleware.ts';
 import { SpeakerEmailAlreadyExistsError } from '~/shared/errors.server.ts';
 import { getI18n } from '~/shared/i18n/i18n.middleware.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import { toast, toastHeaders } from '~/shared/toasts/toast.server.ts';
 import { EventSpeakerSaveSchema } from '~/shared/types/speaker.types.ts';
 import type { Route } from './+types/new-proposal.ts';
@@ -65,9 +66,10 @@ export const action = async ({ request, params, context }: Route.ActionArgs) => 
       try {
         const proposal = await ProposalManagement.for(authorizedEvent).create(result.value);
         const headers = await toastHeaders('success', i18n.t('event-management.proposals.new.feedbacks.created'));
-        return redirect(href('/team/:team/:event/proposals/:proposal', { ...params, proposal: proposal.routeId }), {
-          headers,
-        });
+        return redirect(
+          href('/team/:team/:event/proposals/:proposal', { ...params, proposal: getProposalRouteId(proposal) }),
+          { headers },
+        );
       } catch {
         return toast('error', i18n.t('error.global'));
       }

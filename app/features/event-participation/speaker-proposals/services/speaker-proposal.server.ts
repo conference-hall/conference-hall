@@ -7,7 +7,10 @@ import { sendEmail } from '~/shared/emails/send-email.job.ts';
 import ProposalConfirmedEmail from '~/shared/emails/templates/organizers/proposal-confirmed.email.tsx';
 import ProposalDeclinedEmail from '~/shared/emails/templates/organizers/proposal-declined.email.tsx';
 import { CfpNotOpenError, ForbiddenOperationError, ProposalNotFoundError } from '~/shared/errors.server.ts';
+import { buildInvitationLink } from '~/shared/invitations/invitation-link.server.ts';
 import { isCfpOpen } from '~/shared/models/cfp-state.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
+import { getSpeakerProposalStatus } from '~/shared/models/speaker-proposal-status.ts';
 import type { EventEmailNotificationsKeys } from '~/shared/types/events.types.ts';
 import type { Languages } from '~/shared/types/proposals.types.ts';
 import type { TalkSaveData, TracksSaveData } from '~/shared/types/speaker-talk.types.ts';
@@ -46,7 +49,7 @@ export class SpeakerProposal {
       references: proposal.references,
       slidesUrl: proposal.slidesUrl,
       videoUrl: proposal.videoUrl,
-      status: proposal.getStatusForSpeaker(isCfpOpen(proposal.event)),
+      status: getSpeakerProposalStatus(proposal, isCfpOpen(proposal.event)),
       submittedAt: proposal.submittedAt,
       languages: proposal.languages as Languages,
       formats: proposal.formats.map(({ id, name, description, durationInMinutes }) => ({
@@ -56,7 +59,7 @@ export class SpeakerProposal {
         durationInMinutes,
       })),
       categories: proposal.categories.map(({ id, name, description }) => ({ id, name, description })),
-      invitationLink: proposal.invitationLink,
+      invitationLink: buildInvitationLink('proposal', proposal.invitationCode),
       isOwner: this.userId === proposal?.talk?.creatorId,
       canEditSubmitted: canEditSubmitted(proposal),
       canDelete: canDelete(proposal),
@@ -152,9 +155,19 @@ export class SpeakerProposal {
     // send email to organizers
     const emailNotifications = proposal.event.emailNotifications as EventEmailNotificationsKeys;
     if (participation === 'CONFIRMED' && emailNotifications.includes('confirmed')) {
-      await sendEmail.trigger(ProposalConfirmedEmail.buildPayload({ event: proposal.event, proposal }));
+      await sendEmail.trigger(
+        ProposalConfirmedEmail.buildPayload({
+          event: proposal.event,
+          proposal: { ...proposal, routeId: getProposalRouteId(proposal) },
+        }),
+      );
     } else if (participation === 'DECLINED' && emailNotifications.includes('declined')) {
-      await sendEmail.trigger(ProposalDeclinedEmail.buildPayload({ event: proposal.event, proposal }));
+      await sendEmail.trigger(
+        ProposalDeclinedEmail.buildPayload({
+          event: proposal.event,
+          proposal: { ...proposal, routeId: getProposalRouteId(proposal) },
+        }),
+      );
     }
   }
 }
