@@ -11,6 +11,7 @@ import { teamFactory } from 'tests/factories/team.ts';
 import { userFactory } from 'tests/factories/users.ts';
 import { getAuthorizedEvent, getAuthorizedTeam } from '~/shared/authorization/authorization.server.ts';
 import { ForbiddenOperationError, ReviewDisabledError } from '~/shared/errors.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import { db } from '../../../../../prisma/db.server.ts';
 import type {
   Event,
@@ -62,7 +63,7 @@ describe('ProposalReview', () => {
 
       expect(review).toEqual({
         id: proposal.id,
-        routeId: proposal.routeId,
+        routeId: getProposalRouteId(proposal),
         title: proposal.title,
         abstract: proposal.abstract,
         references: proposal.references,
@@ -207,7 +208,7 @@ describe('ProposalReview', () => {
       expect(otherProposals).toEqual([
         {
           id: proposal2.id,
-          routeId: proposal2.routeId,
+          routeId: getProposalRouteId(proposal2),
           title: proposal2.title,
           review: review.note,
           speakers: [speaker.name],
@@ -234,7 +235,7 @@ describe('ProposalReview', () => {
       expect(otherProposals).toEqual([
         {
           id: proposal2.id,
-          routeId: proposal2.routeId,
+          routeId: getProposalRouteId(proposal2),
           title: proposal2.title,
           review: null,
           speakers: [speaker.name],
@@ -298,8 +299,8 @@ describe('ProposalReview', () => {
         current: 2,
         total: 3,
         reviewed: 0,
-        next: proposal1.routeId,
-        previous: proposal3.routeId,
+        next: getProposalRouteId(proposal1),
+        previous: getProposalRouteId(proposal3),
       });
     });
 
@@ -328,8 +329,8 @@ describe('ProposalReview', () => {
         current: 2,
         total: 3,
         reviewed: 0,
-        next: proposal1.routeId,
-        previous: proposal5.routeId,
+        next: getProposalRouteId(proposal1),
+        previous: getProposalRouteId(proposal5),
       });
     });
 

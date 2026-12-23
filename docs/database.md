@@ -48,10 +48,11 @@ paths:
 - Use `{ contains: query, mode: 'insensitive' }` for case-insensitive text search
 - Use `orderBy` arrays for multi-field sorting: `orderBy: [{ type: 'desc' }, { name: 'asc' }]`
 
-## Prisma Extensions
+## Computed Values
 
-- Computed properties defined in `prisma/extensions/` via `Prisma.defineExtension()`
-- Applied in `prisma/db.server.ts` via `$extends()`
+- Never extend the Prisma client with `$extends()`: services call a plain function on the record instead
+- Pure functions live in the feature's `models/`, or in `app/shared/models/` when several features use them (e.g., `getCfpState(event)`)
+- Functions that read the server environment live in a `.server.ts` file (e.g., `buildInvitationLink('team', team.invitationCode)`)
 
 ## Prisma Client
 

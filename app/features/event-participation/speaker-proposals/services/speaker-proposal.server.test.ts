@@ -7,7 +7,7 @@ import { talkFactory } from 'tests/factories/talks.ts';
 import { userFactory } from 'tests/factories/users.ts';
 import { sendEmail } from '~/shared/emails/send-email.job.ts';
 import { CfpNotOpenError, ForbiddenOperationError, ProposalNotFoundError } from '~/shared/errors.server.ts';
-import { SpeakerProposalStatus } from '~/shared/types/speaker.types.ts';
+import { SpeakerProposalStatus } from '~/shared/models/speaker-proposal-status.ts';
 import { db } from '../../../../../prisma/db.server.ts';
 import { getSharedServerEnv } from '../../../../../servers/environment.server.ts';
 import { SpeakerProposal } from './speaker-proposal.server.ts';
@@ -440,6 +440,7 @@ describe('SpeakerProposal', () => {
         expect.objectContaining({
           template: 'organizers-proposal-confirmed',
           to: [event.emailOrganizer],
+          data: expect.objectContaining({ proposal: expect.objectContaining({ routeId: '1' }) }),
         }),
       );
     });
@@ -464,6 +465,7 @@ describe('SpeakerProposal', () => {
         expect.objectContaining({
           template: 'organizers-proposal-declined',
           to: [event.emailOrganizer],
+          data: expect.objectContaining({ proposal: expect.objectContaining({ routeId: '1' }) }),
         }),
       );
     });

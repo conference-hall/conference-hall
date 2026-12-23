@@ -8,6 +8,7 @@ import { userFactory } from 'tests/factories/users.ts';
 import type { Mock } from 'vitest';
 import { buildReviewProposalUrl } from '~/shared/emails/utils/urls.ts';
 import { Slack } from '~/shared/integrations/slack.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import { sendTalkToSlack } from './send-talk-to-slack.job.ts';
 
 vi.mock('~/shared/integrations/slack.server.ts', () => {
@@ -47,7 +48,7 @@ describe('Job: sendTalkToSlack', () => {
       author_name: `by ${speaker1.name} & ${speaker2.name}`,
       title: proposal.title,
       text: proposal.abstract,
-      title_link: buildReviewProposalUrl(team.slug, event.slug, proposal.routeId),
+      title_link: buildReviewProposalUrl(team.slug, event.slug, getProposalRouteId(proposal)),
       thumb_url: expect.stringMatching(/https:/),
       color: '#ffab00',
       fields: [

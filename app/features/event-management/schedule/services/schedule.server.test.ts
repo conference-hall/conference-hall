@@ -15,6 +15,7 @@ import {
   SessionConflictError,
   SessionLockedError,
 } from '~/shared/errors.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import { db } from '../../../../../prisma/db.server.ts';
 import type { Event, Schedule, ScheduleTrack, Team, User } from '../../../../../prisma/generated/client.ts';
 import { EventSchedule } from './schedule.server.ts';
@@ -796,7 +797,7 @@ describe('EventSchedule', () => {
             locked: false,
             proposal: {
               id: proposal.id,
-              routeId: proposal.routeId,
+              routeId: getProposalRouteId(proposal),
               title: proposal.title,
               speakers: [
                 {

@@ -1,5 +1,6 @@
 import type { AuthorizedTeam } from '~/shared/authorization/types.ts';
 import { TeamNotFoundError } from '~/shared/errors.server.ts';
+import { buildInvitationLink } from '~/shared/invitations/invitation-link.server.ts';
 import { db } from '../../../../prisma/db.server.ts';
 
 export class TeamFetcher {
@@ -20,7 +21,7 @@ export class TeamFetcher {
       name: team.name,
       slug: team.slug,
       userRole: role,
-      invitationLink: permissions.canManageTeamMembers ? team.invitationLink : undefined,
+      invitationLink: permissions.canManageTeamMembers ? buildInvitationLink('team', team.invitationCode) : undefined,
     };
   }
 }

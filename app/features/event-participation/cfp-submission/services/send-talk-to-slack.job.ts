@@ -1,6 +1,7 @@
 import { buildReviewProposalUrl } from '~/shared/emails/utils/urls.ts';
 import { Slack, type SlackMessage } from '~/shared/integrations/slack.server.ts';
 import { job } from '~/shared/jobs/job.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import { sortBy } from '~/shared/utils/arrays-sort-by.ts';
 import { db } from '../../../../../prisma/db.server.ts';
 
@@ -35,7 +36,7 @@ export const sendTalkToSlack = job<SendSubmissionToSlackPayload>({
         .join(' & ')}`,
       title: proposal.title,
       text: proposal.abstract,
-      title_link: buildReviewProposalUrl(event.team.slug, event.slug, proposal.routeId),
+      title_link: buildReviewProposalUrl(event.team.slug, event.slug, getProposalRouteId(proposal)),
       thumb_url: proposal.speakers[0].picture,
       color: '#ffab00',
       fields: [],

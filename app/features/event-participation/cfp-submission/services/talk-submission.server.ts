@@ -15,6 +15,8 @@ import {
   ProposalNotFoundError,
   TalkAlreadySubmittedError,
 } from '~/shared/errors.server.ts';
+import { buildInvitationLink } from '~/shared/invitations/invitation-link.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import type { EventEmailNotificationsKeys } from '~/shared/types/events.types.ts';
 import type { Languages } from '~/shared/types/proposals.types.ts';
 import type { TalkSaveData, TracksSaveData } from '~/shared/types/speaker-talk.types.ts';
@@ -145,7 +147,12 @@ export class TalkSubmission {
     // send organizer email
     const emailNotifications = event.emailNotifications as EventEmailNotificationsKeys;
     if (emailNotifications.includes('submitted') && event.emailOrganizer) {
-      await sendEmail.trigger(OrganizerProposalSubmittedEmail.buildPayload({ event, proposal }));
+      await sendEmail.trigger(
+        OrganizerProposalSubmittedEmail.buildPayload({
+          event,
+          proposal: { ...proposal, routeId: getProposalRouteId(proposal) },
+        }),
+      );
     }
 
     // send slack message
@@ -173,7 +180,7 @@ export class TalkSubmission {
       slidesUrl: proposal.slidesUrl,
       videoUrl: proposal.videoUrl,
       isOwner: this.userId === proposal?.talk?.creatorId,
-      invitationLink: proposal.invitationLink,
+      invitationLink: buildInvitationLink('proposal', proposal.invitationCode),
       createdAt: proposal.createdAt,
       speakers: proposal.speakers
         .map((speaker) => ({

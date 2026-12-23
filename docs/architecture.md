@@ -18,7 +18,7 @@ A request goes through three layers, and each one has a single job:
 
 1. **Route module** (`app/features/<area>/*.tsx`): declares its middleware chain, parses input in the loader or action, calls a service, returns data. No DB access.
 2. **Service** (`app/features/<area>/services/*.server.ts`): business rules, permission checks (`permissions.canXxx`) and all Prisma calls, through the `db` singleton from `prisma/db.server.ts`.
-3. **Prisma** (`prisma/`): schema, migrations and client extensions in `prisma/extensions/` for domain helpers attached to models.
+3. **Prisma** (`prisma/`): schema and migrations.
 
 Authorization is resolved before the loader runs. The middleware chain (`requireAuth → requireAuthorizedTeam → requireAuthorizedEvent`) puts typed contexts on `context`, and the route passes them to `Service.for(context)`. See `docs/authorization.md` and `docs/services.md`.
 

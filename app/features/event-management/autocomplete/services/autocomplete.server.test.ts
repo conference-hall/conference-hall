@@ -7,6 +7,7 @@ import { userFactory } from 'tests/factories/users.ts';
 import { SpeakerProposal } from '~/features/event-participation/speaker-proposals/services/speaker-proposal.server.ts';
 import { getAuthorizedEvent, getAuthorizedTeam } from '~/shared/authorization/authorization.server.ts';
 import { EventNotFoundError, ForbiddenOperationError } from '~/shared/errors.server.ts';
+import { getProposalRouteId } from '~/shared/models/proposal-route-id.ts';
 import type { Event, Team, User } from '../../../../../prisma/generated/client.ts';
 import { parseUrlFilters } from '../types/autocomplete.types.ts';
 import { Autocomplete } from './autocomplete.server.ts';
@@ -71,7 +72,7 @@ describe('Autocomplete for event management', () => {
             {
               kind: 'proposals',
               id: proposal.id,
-              routeId: proposal.routeId,
+              routeId: getProposalRouteId(proposal),
               title: 'React Best Practices',
               speakers: [{ name: speaker.name, picture: speaker.picture }],
               categoryIds: [],
@@ -333,7 +334,7 @@ describe('Autocomplete for event management', () => {
           expect(proposalResult).toEqual({
             kind: 'proposals',
             id: proposal.id,
-            routeId: proposal.routeId,
+            routeId: getProposalRouteId(proposal),
             title: 'React Testing',
             speakers: [{ name: speaker.name, picture: speaker.picture }],
             categoryIds: [],

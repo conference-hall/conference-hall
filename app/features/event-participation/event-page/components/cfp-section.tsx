@@ -10,7 +10,7 @@ import {
   CallForPaperStatusLabel,
   cfpColorStatus,
 } from '~/features/event-participation/event-page/components/cfp.tsx';
-import type { CfpState } from '~/shared/types/events.types.ts';
+import type { CfpState } from '~/shared/models/cfp-state.ts';
 
 type Props = {
   slug: string;
