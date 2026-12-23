@@ -16,6 +16,10 @@ describe('auth user locale', () => {
       const url = String(input);
       if (url.includes('siteverify')) return Response.json({ success: true });
       if (url.includes('access_token')) return Response.json({ access_token: 'token', token_type: 'bearer' });
+      if (url.includes('oauth2.googleapis.com/token')) {
+        const profile = { sub: '1', name: 'Bruce Wayne', email: 'bruce@example.com', email_verified: true };
+        return Response.json({ access_token: 'token', token_type: 'bearer', id_token: buildIdToken(profile) });
+      }
       if (url.endsWith('/user/emails')) {
         return Response.json([{ email: 'bruce@example.com', primary: true, verified: true }]);
       }
@@ -53,20 +57,24 @@ describe('auth user locale', () => {
     expect(existingAccount).toEqual({ ...newAccount, user: { ...newAccount.user, ...generated } });
   });
 
-  it('stores the request locale on first social sign-in', async () => {
-    const signIn = await post('/sign-in/social', localeCookie, { provider: 'github', callbackURL: '/' });
+  it.each(['github', 'google'])('stores the request locale on first %s sign-in', async (provider) => {
+    const signIn = await post('/sign-in/social', localeCookie, { provider, callbackURL: '/' });
     const { url } = await signIn.json();
     const state = new URL(url).searchParams.get('state');
 
     const response = await auth.handler(
-      new Request(`${AUTH_URL}/callback/github?code=code&state=${state}`, {
+      new Request(`${AUTH_URL}/callback/${provider}?code=code&state=${state}`, {
         headers: { cookie: `${localeCookie}; ${getCookies(signIn)}` },
       }),
     );
 
     expect(response.headers.get('location')).toBe('/');
-    const user = await db.user.findUniqueOrThrow({ where: { email: 'bruce@example.com' } });
+    const user = await db.user.findUniqueOrThrow({
+      where: { email: 'bruce@example.com' },
+      include: { accounts: true },
+    });
     expect(user.locale).toBe('fr');
+    expect(user.accounts.map((account) => account.providerId)).toEqual([provider]);
   });
 
   it('rejects a locale update from the auth API', async () => {
@@ -95,6 +103,11 @@ function post(path: string, cookie: string, body: Record<string, unknown>) {
       body: JSON.stringify(body),
     }),
   );
+}
+
+function buildIdToken(profile: Record<string, unknown>) {
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${encode({ alg: 'RS256' })}.${encode(profile)}.signature`;
 }
 
 function getCookies(response: Response) {
