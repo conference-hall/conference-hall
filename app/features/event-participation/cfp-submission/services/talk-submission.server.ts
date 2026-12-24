@@ -99,8 +99,8 @@ export class TalkSubmission {
     await db.proposal.update({
       where: { id: proposal.id },
       data: {
-        formats: { set: [], connect: data.formats?.map((f) => ({ id: f })) },
-        categories: { set: [], connect: data.categories?.map((c) => ({ id: c })) },
+        formats: { set: [], connect: (data.formats ?? []).map((f) => ({ id: f })) },
+        categories: { set: [], connect: (data.categories ?? []).map((c) => ({ id: c })) },
       },
     });
   }

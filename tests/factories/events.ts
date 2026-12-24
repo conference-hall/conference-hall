@@ -37,12 +37,12 @@ const TRAITS = {
   'meetup-cfp-open': {
     type: EventType.MEETUP,
     cfpStart: '2020-10-05T14:48:00.000Z',
-    cfpEnd: undefined,
+    cfpEnd: null,
   },
   'meetup-cfp-close': {
     type: EventType.MEETUP,
-    cfpStart: undefined,
-    cfpEnd: undefined,
+    cfpStart: null,
+    cfpEnd: null,
   },
   private: {
     visibility: EventVisibility.PRIVATE,

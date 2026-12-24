@@ -18,7 +18,7 @@ export class EventProposalTags {
 
     const tagsWhereInput: EventProposalTagWhereInput = {
       eventId: event.id,
-      name: { contains: filters.query, mode: 'insensitive' },
+      ...(filters.query && { name: { contains: filters.query, mode: 'insensitive' } }),
     };
 
     const count = await db.eventProposalTag.count({ where: tagsWhereInput });

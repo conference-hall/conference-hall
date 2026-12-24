@@ -24,7 +24,7 @@ export class AdminTeams {
   async listTeams(filters: TeamsSearchFilters, page: number, pageSize?: number) {
     const { query } = filters;
 
-    const where: TeamWhereInput | undefined = query ? { name: { contains: query, mode: 'insensitive' } } : undefined;
+    const where: TeamWhereInput = query ? { name: { contains: query, mode: 'insensitive' } } : {};
 
     const total = await db.team.count({ where });
 

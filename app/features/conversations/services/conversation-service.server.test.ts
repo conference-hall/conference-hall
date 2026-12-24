@@ -69,6 +69,30 @@ describe('ConversationService', () => {
         expect(conversation?.messages[0].senderId).toBe(speaker.id);
       });
 
+      it('does not update the message of another user', async () => {
+        const talk = await talkFactory({ speakers: [speaker] });
+        const proposal = await proposalFactory({ event, talk });
+        const conversation = await conversationFactory({
+          event,
+          proposalId: proposal.id,
+          type: 'PROPOSAL_SPEAKER_CONVERSATION',
+        });
+        const message = await conversationMessageFactory({
+          conversation,
+          sender: owner,
+          role: ConversationParticipantRole.ORGANIZER,
+          attributes: { content: 'Organizer message' },
+        });
+
+        await ConversationService.forSpeaker(speaker.id, proposal.id).saveMessage({
+          id: message.id,
+          message: 'Hacked',
+        });
+
+        const result = await db.conversationMessage.findUnique({ where: { id: message.id } });
+        expect(result?.content).toBe('Organizer message');
+      });
+
       it('throws when the speaker does not belong to the proposal', async () => {
         const talk = await talkFactory({ speakers: [speaker] });
         const proposal = await proposalFactory({ event, talk });
@@ -147,6 +171,27 @@ describe('ConversationService', () => {
 
         const deletedMessage = await db.conversationMessage.findUnique({ where: { id: message.id } });
         expect(deletedMessage).toBeNull();
+      });
+
+      it('does not delete the message of another user', async () => {
+        const talk = await talkFactory({ speakers: [speaker] });
+        const proposal = await proposalFactory({ event, talk });
+        const conversation = await conversationFactory({
+          event,
+          proposalId: proposal.id,
+          type: 'PROPOSAL_SPEAKER_CONVERSATION',
+        });
+        const message = await conversationMessageFactory({
+          conversation,
+          sender: owner,
+          role: ConversationParticipantRole.ORGANIZER,
+          attributes: { content: 'Organizer message' },
+        });
+
+        await ConversationService.forSpeaker(speaker.id, proposal.id).deleteMessage({ id: message.id });
+
+        const result = await db.conversationMessage.findUnique({ where: { id: message.id } });
+        expect(result?.content).toBe('Organizer message');
       });
 
       it('throws when the speaker does not belong to the proposal', async () => {
@@ -525,7 +570,7 @@ describe('ConversationService', () => {
         await ConversationService.forOrganizer(authorizedEvent, proposal.id).deleteMessage({ id: message.id });
 
         const result = await db.conversationMessage.findUnique({ where: { id: message.id } });
-        expect(result).toBeDefined();
+        expect(result).not.toBeNull();
       });
     });
 
@@ -1137,7 +1182,7 @@ describe('ConversationService', () => {
         await ConversationService.forReviewComments(authorizedEvent, proposal.id).deleteMessage({ id: message.id });
 
         const result = await db.conversationMessage.findUnique({ where: { id: message.id } });
-        expect(result).toBeDefined();
+        expect(result).not.toBeNull();
       });
     });
 

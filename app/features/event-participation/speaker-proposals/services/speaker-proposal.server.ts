@@ -86,8 +86,8 @@ export class SpeakerProposal {
       where: { id: this.proposalId },
       data: {
         ...talk,
-        formats: { set: [], connect: formats?.map((id) => ({ id })) },
-        categories: { set: [], connect: categories?.map((id) => ({ id })) },
+        formats: { set: [], connect: (formats ?? []).map((id) => ({ id })) },
+        categories: { set: [], connect: (categories ?? []).map((id) => ({ id })) },
       },
     });
 

@@ -27,7 +27,7 @@ export const conversationMessageFactory = async (options: FactoryOptions) => {
 
   const defaultAttributes: ConversationMessageCreateInput = {
     conversation: { connect: { id: conversation.id } },
-    sender: sender ? { connect: { id: sender.id } } : undefined,
+    ...(sender && { sender: { connect: { id: sender.id } } }),
     content: randParagraph(),
     type: ConversationMessageType.TEXT,
   };

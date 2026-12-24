@@ -102,5 +102,21 @@ describe('EventSpeakerForProposal', () => {
       });
       expect(updatedProposal?.speakers.map((s) => s.userId)).toEqual([user1.id]);
     });
+
+    it('does nothing when the user is not a speaker of the event', async () => {
+      const event = await eventFactory();
+      const speaker = await userFactory();
+      const anotherUser = await userFactory();
+      const talk = await talkFactory({ speakers: [speaker] });
+      const proposal = await proposalFactory({ event, talk });
+
+      await EventSpeakerForProposal.for(event.id).removeSpeakerFromProposal(proposal.id, anotherUser.id);
+
+      const updatedProposal = await db.proposal.findUnique({
+        where: { id: proposal.id },
+        include: { speakers: true },
+      });
+      expect(updatedProposal?.speakers.map((s) => s.userId)).toEqual([speaker.id]);
+    });
   });
 });

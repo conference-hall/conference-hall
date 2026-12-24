@@ -77,10 +77,11 @@ export class EventSpeakerForProposal {
 
   async removeSpeakerFromProposal(proposalId: string, userId: string) {
     const newSpeaker = await this.trx.eventSpeaker.findFirst({ where: { userId, eventId: this.eventId } });
+    if (!newSpeaker) return;
 
     await this.trx.proposal.update({
       where: { id: proposalId },
-      data: { speakers: newSpeaker ? { disconnect: { id: newSpeaker.id } } : undefined },
+      data: { speakers: { disconnect: { id: newSpeaker.id } } },
     });
   }
 }
